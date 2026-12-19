@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Turn BatteryTray v1 into GearBattery: a single tray icon ("Arco de barras") that changes shape and colour when a peripheral is at risk, a popup that lists only connected devices, and battery reading for the Logitech G PRO X SUPERLIGHT 2.
+**Goal:** Turn BatteryTray v1 into GearBattery: a single tray icon ("Bar Arc") that changes shape and colour when a peripheral is at risk, a popup that lists only connected devices, and battery reading for the Logitech G PRO X SUPERLIGHT 2.
 
 **Architecture:** Keep v1's single-exe C# base, now split into a few files under `src/`. A `Monitor` owns a list of `Device`s fed by per-brand readers (AULA, MCHOSE, Logitech HID++). The UI is a `NotifyIcon` whose icon is redrawn only when the overall state changes, plus a popup window created on click and disposed on close. A hidden window receives device-change broadcasts and is the UI thread's marshalling target.
 
@@ -17,7 +17,7 @@
 - Anti-cheat surface: no process injection, no global hooks, no `SetWinEventHook`, no drivers, no handles to other processes, no overlays, no undocumented calls. Only HID to our own peripherals and public shell state.
 - Budget: CPU about 0.1% average or less, RAM about 10 MB or less, no extra HID or disk bursts during play.
 - No Windows notifications and no sounds.
-- UI copy in pt-PT. Strings fixed here: `a aprender…`, `cheio em <t>`, `<t> restantes`, `Nenhum periférico ligado`, `Arrancar com o Windows`, `Sair`.
+- UI copy in English. Strings fixed here: `learning…`, `full in <t>`, `<t> left`, `No devices connected`, `Start with Windows`, `Quit`.
 - Colours: energy/charging #00E5FF, risk #FF4A1C, dark ground #161618, text #F2F2F2. On light grounds use cyan #007C8C and risk #C2360A (both ≥ 4.5:1 on #F3F3F3).
 - Risk rule, phase 2: a connected device is at risk when level < 15 and it is not charging. Phase 4 adds the time rule; it is not in this plan.
 - LG HUB and MCHOSE HUB may run at the same time; GearBattery must not break them.
@@ -128,20 +128,20 @@
   - `static class Risk { bool IsAtRisk(Device d) }`: `d.Connected && !d.Charging && !d.Full && d.Level < 15`.
   - `static bool Risk.Any(IEnumerable<Device> ds)`.
   - `class Row { string Name; DeviceKind Kind; int Level; string Detail; Accent Accent; }`
-  - `static List<Row> Rows.Build(IEnumerable<Device> ds, Func<Device,string> estimate)`: one row per connected device, in list order. `Detail` = the estimate text, or `a aprender…` when the estimate is null or starts with "a aprender"; `Full` → `carga completa`. `Accent`: Charging when charging, else Risk when at risk, else Normal.
-  - `const string Rows.Empty = "Nenhum periférico ligado";`
+  - `static List<Row> Rows.Build(IEnumerable<Device> ds, Func<Device,string> estimate)`: one row per connected device, in list order. `Detail` = the estimate text, or `learning…` when the estimate is null or starts with "learning"; `Full` → `fully charged`. `Accent`: Charging when charging, else Risk when at risk, else Normal.
+  - `const string Rows.Empty = "No devices connected";`
 
 - [ ] **Step 1: Write the failing tests:**
   - `Risk_Threshold`: Level 14 not charging → at risk; 15 → not; 9 charging → not; Off at 5 → not.
   - `Rows_OnlyConnected`: three devices, one `Off` → two rows, order kept.
-  - `Rows_Detail`: estimate `"~3 h restantes"` passes through; estimate `"a aprender o consumo"` → `"a aprender…"`; Full → `"carga completa"`.
+  - `Rows_Detail`: estimate `"~3 h left"` passes through; estimate no estimate → `"learning…"`; Full → `"fully charged"`.
   - `Rows_Accent`: charging → Charging; level 9 → Risk; level 60 → Normal.
 - [ ] **Step 2: Run** tests. Expected: compile error.
 - [ ] **Step 3: Implement** `Rows.cs`.
 - [ ] **Step 4: Run** tests. Expected: PASS.
 - [ ] **Step 5: Commit**, "Risk rule and popup row model".
 
-### Task 5: The "Arco de barras" tray icon
+### Task 5: The "Bar Arc" tray icon
 
 **Files:**
 - Create: `src/Logo.cs`
@@ -161,7 +161,7 @@
 - [ ] **Step 2: Run** tests. Expected: compile error.
 - [ ] **Step 3: Implement** `Logo.cs` and `--preview`, which writes `icon_<px>_<state>_<dark|light>.png` and an 8× enlarged sheet `icons.png`.
 - [ ] **Step 4: Run** tests (PASS) and `GearBattery.exe --preview <scratch>`; look at `icons.png`. Expected: segments clearly separate at 16 px on both taskbars; the risk state is legible without colour (three dim segments).
-- [ ] **Step 5: Commit**, "Arco de barras tray icon".
+- [ ] **Step 5: Commit**, "Bar Arc tray icon".
 
 ### Task 6: Tray icon + popup replace the widget
 
@@ -178,7 +178,7 @@
   - `UpdateUi`: compute `LogoState` from `Risk.Any(mon.Devices)` and the taskbar theme; only when that pair changes, build a new `Icon` from `Logo.Render(SystemInformation.SmallIconSize.Width, …)`, assign it, and `DestroyIcon` the old handle. If the popup is open, refresh it.
   - Tooltip text: `GearBattery` plus one line per connected device, `"<Name> <Level>%"`.
 - Popup layout (DIPs, scaled by window DPI): width 320; padding 16; header 40 with the symbol (20 px) and the wordmark "Gear" ink + "Battery" accent, Segoe UI Variable Display semibold 15; rows 64 each with 8 between: device glyph 20, name semibold 14, detail 12 in secondary text, percentage right-aligned semibold 20 with tabular figures, a 4 px level bar below (fill = accent for Charging, risk for Risk, ink at 85 % for Normal; track ink at 12 %); a bolt before the detail when charging. Empty state: one 48 px row with `Rows.Empty` in secondary text. Corners via `RoundAndTint`. Dark ground #161618, light ground #F3F3F3. Opens 12 px above the taskbar, aligned to the cursor's screen, with a 120 ms slide-up.
-- Right-click menu unchanged: `Arrancar com o Windows`, `Sair`.
+- Right-click menu unchanged: `Start with Windows`, `Quit`.
 
 - [ ] **Step 1: Implement** `Popup`, `MessageWindow` and the new `App`, then delete the widget code.
 - [ ] **Step 2: Verify the anti-cheat surface:** `grep -nE "SetWinEventHook|SHQueryUserNotificationState|UpdateLayeredWindow|FindWindow|GetForegroundWindow" src/*.cs` returns nothing.

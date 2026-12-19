@@ -24,7 +24,7 @@ v2 changes three things:
    - device icon and name;
    - the percentage;
    - the time remaining when discharging, or a bolt and the time to full when charging;
-   - "a aprender…" when there is not enough data yet.
+   - "learning…" when there is not enough data yet.
    - A second click, Esc, or a click outside closes it.
 3. **"At risk" rule** (the owner's decision):
    - While a device's consumption is not yet learned, it is at risk below 15%.
@@ -44,10 +44,10 @@ v2 changes three things:
 ## Identity (decided by the owner, 2026-12-19)
 
 - **Name:** GearBattery. The exe becomes `GearBattery.exe`; app data moves to `%LOCALAPPDATA%\GearBattery`.
-- **Symbol: "Arco de barras".** An open ring of 4 bar segments on the golden-ratio grid (64-unit grid, centre 32,32; centreline radius 19.416, stroke 9.17; gap 52.5° centred at 45°, top-right; 9° between segments). Normal: first segment cyan, the rest ink. At risk: only the first segment remains, in the risk colour; the other three dim. The shape changes, not only the colour.
-- **Palette: Ciano elétrico.** Energy and charging #00E5FF; risk #FF4A1C; dark ground #161618; text #F2F2F2. On light backgrounds both accents get darker variants so they reach the contrast rule.
-- **Wordmark:** "Gear" in ink plus "Battery" in cyan, weight 600 (the "Engrenagem" lettering). Inside the app, Segoe UI Variable.
-- **Popup and app icon:** squircle app icon in #161618 with the symbol. The popup follows the "Duplo neon" board's layout, recoloured to Ciano.
+- **Symbol: "Bar Arc".** An open ring of 4 bar segments on the golden-ratio grid (64-unit grid, centre 32,32; centreline radius 19.416, stroke 9.17; gap 52.5° centred at 45°, top-right; 9° between segments). Normal: first segment cyan, the rest ink. At risk: only the first segment remains, in the risk colour; the other three dim. The shape changes, not only the colour.
+- **Palette: Electric Cyan.** Energy and charging #00E5FF; risk #FF4A1C; dark ground #161618; text #F2F2F2. On light backgrounds both accents get darker variants so they reach the contrast rule.
+- **Wordmark:** "Gear" in ink plus "Battery" in cyan, weight 600. Inside the app, Segoe UI Variable.
+- **Popup and app icon:** squircle app icon in #161618 with the symbol. The popup uses the same palette.
 
 ## Non-goals
 
@@ -79,7 +79,7 @@ v2 changes three things:
 
 - C# 5 on .NET Framework 4.x, compiled with the in-box `csc.exe` (`build.cmd`). The output is a single exe with no dependencies.
 - Windows 11, with both light and dark themes.
-- The UI language is Portuguese (pt-PT).
+- The UI is in English, with 15 translations.
 - The exe currently lives in the folder of a Claude session. Moving it to a durable folder is the owner's decision and is outside this design.
 
 ## Approaches

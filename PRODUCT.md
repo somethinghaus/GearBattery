@@ -48,7 +48,7 @@ One neutral place for every peripheral's battery, across brands, that costs noth
 ## Brand Commitments
 
 - The name is not decided. The user asked for options, and ideas are welcome.
-- The UI is in Portuguese (pt-PT).
+- The UI is in English, with 15 translations.
 - The earlier widget used ring gauges, which the user picked over the alternatives.
 - Desired feel, from the user: pretty, minimal, nuvemo-like polish, but with its own colour scheme.
 
