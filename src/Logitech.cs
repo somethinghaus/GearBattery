@@ -9,7 +9,7 @@ namespace GearBattery
     {
         const ushort Vid = 0x046D, Receiver = 0xC54D, Page = 0xFF00, LongUsage = 0x0002;
         // recetores conhecidos: o cabo é qualquer outro aparelho Logitech com a coleção HID++ longa
-        static readonly ushort[] Receivers = { 0xC52B, 0xC532, 0xC534, 0xC539, 0xC53A, 0xC53F, 0xC541, 0xC545, 0xC547, 0xC54D };
+        static readonly ushort[] Receivers = { 0xC52B, 0xC52F, 0xC532, 0xC534, 0xC539, 0xC53A, 0xC53F, 0xC541, 0xC545, 0xC547, 0xC548, 0xC54D };
         static readonly ushort[] Features = { 0x1004, 0x1000, 0x1001 };
 
         readonly Device dev;
@@ -17,6 +17,7 @@ namespace GearBattery
         readonly Action<Device, Action> log;
         readonly object gate = new object();
         HidLink rx, wired;
+        bool wiredNoBattery;           // o aparelho do cabo não tem bateria (não é o rato): continua pelo recetor
 
         byte devIndex = 0x01;          // 0x01 pelo recetor, 0xFF pelo cabo
         byte battIndex; ushort battFeature;
@@ -38,11 +39,12 @@ namespace GearBattery
         {
             rx = new HidLink(Vid, Receiver, Page, LongUsage);
             wired = new HidLink(Vid, 0, Page, LongUsage) { ExcludePids = Receivers };
-            rx.OnReport = delegate (byte[] r) { if (!wired.Connected) OnReport(r); };
-            wired.OnReport = delegate (byte[] r) { OnReport(r); };
-            rx.OnConnection = delegate (bool on) { if (!wired.Connected) Reset(on, 0x01); };
+            rx.OnReport = delegate (byte[] r) { if (!UsingWired) OnReport(r); };
+            wired.OnReport = delegate (byte[] r) { if (UsingWired) OnReport(r); };
+            rx.OnConnection = delegate (bool on) { if (!UsingWired) Reset(on, 0x01); };
             wired.OnConnection = delegate (bool on)
             {
+                lock (gate) wiredNoBattery = false;
                 if (on) Reset(true, 0xFF);
                 else Reset(rx.Connected, 0x01);
             };
@@ -51,7 +53,9 @@ namespace GearBattery
 
         public void Retry() { if (rx != null) { rx.Retry(); wired.Retry(); } }
 
-        HidLink Link { get { return wired != null && wired.Connected ? wired : rx; } }
+        bool UsingWired { get { lock (gate) return wired != null && wired.Connected && !wiredNoBattery; } }
+        HidLink Link { get { return UsingWired ? wired : rx; } }
+        internal byte DevIndex { get { lock (gate) return devIndex; } }
 
         void Reset(bool on, byte index)
         {
@@ -65,18 +69,32 @@ namespace GearBattery
         {
             HidLink l = Link;
             if (l == null || !l.Connected) return;
-            byte[] req;
+            byte[] req = NextQuery();
+            if (req != null) l.Send(req);
+        }
+
+        // o próximo pedido; null enquanto uma descoberta ainda espera resposta (recomeçá-la trocava as respostas)
+        internal byte[] NextQuery()
+        {
             lock (gate)
             {
+                byte[] req;
                 if (battIndex == 0)
                 {
+                    if (probe >= 0 && (DateTime.Now - asked).TotalSeconds < 2) return null;
                     probe = 0; found[0] = found[1] = found[2] = 0;
                     req = GetFeature(Features[0]);
                 }
                 else req = Hidpp.Request(devIndex, battIndex, (byte)(battFeature == 0x1004 ? 1 : 0));
                 asked = DateTime.Now;
+                return req;
             }
-            l.Send(req);
+        }
+
+        internal void BeginWiredProbeForTest()
+        {
+            lock (gate) { devIndex = 0xFF; battIndex = 0; battFeature = 0; probe = -1; }
+            NextQuery();
         }
 
         byte[] GetFeature(ushort id) { return Hidpp.Request(devIndex, 0x00, 0, (byte)(id >> 8), (byte)id); }
@@ -109,7 +127,7 @@ namespace GearBattery
                 if (r[1] != devIndex) return null;
                 if (Hidpp.IsError(r))
                 {
-                    if (r[2] == 0xFF && (r[4] & 0x0F) != Hidpp.SwId) return null;   // erro [3] feature, [4] função|swId, [5] código: de outra app, ignora
+                    if ((r[4] & 0x0F) != Hidpp.SwId) return null;   // 0x8F e 0xFF: [3] feature, [4] função|swId, [5] código; de outra app, ignora
                     answered = DateTime.Now;
                     if (probe >= 0 && r[2] == 0xFF) next = Advance(0);
                     else { battIndex = 0; probe = -1; Unlocked(DevState.Off); return null; }
@@ -144,9 +162,18 @@ namespace GearBattery
         {
             found[probe] = index;
             probe++;
+            asked = DateTime.Now;
             if (probe < Features.Length) return GetFeature(Features[probe]);
             probe = -1;
             battIndex = PickBatteryFeature(found[0], found[1], found[2]);
+            if (battIndex == 0 && devIndex == 0xFF)
+            {
+                // pelo cabo está outro aparelho Logitech sem bateria (teclado, recetor desconhecido): volta ao recetor
+                wiredNoBattery = true; devIndex = 0x01;
+                if (rx == null || !rx.Connected) { Unlocked(DevState.NoReceiver); return null; }
+                probe = 0; found[0] = found[1] = found[2] = 0;
+                return GetFeature(Features[0]);
+            }
             if (battIndex == 0) { Unlocked(DevState.Off); return null; }
             battFeature = battIndex == found[0] ? (ushort)0x1004 : battIndex == found[1] ? (ushort)0x1000 : (ushort)0x1001;
             asked = DateTime.Now;

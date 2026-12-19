@@ -179,7 +179,8 @@ namespace GearBattery
                                                   IntPtr.Zero, Native.OPEN_EXISTING, Native.FILE_FLAG_OVERLAPPED, IntPtr.Zero);
                         if (!h.IsInvalid) { handle = h; Connected = true; if (OnConnection != null) OnConnection(true); }
                     }
-                    if (handle == null) { wake.WaitOne(5000); continue; }
+                    // ligar um aparelho acorda já (WM_DEVICECHANGE -> Retry); isto é só a rede de segurança
+                    if (handle == null) { wake.WaitOne(60000); continue; }
                 }
                 readEv.Reset();
                 bool ok = Native.ReadFile(handle, buf, inLen, IntPtr.Zero, ov);

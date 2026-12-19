@@ -99,7 +99,7 @@ namespace GearBattery.Tests
         {
             var d = new Device { Key = "lg-sl2", State = DevState.Ok, Level = 60 };
             var rd = new LogitechReader(d, delegate { }, delegate (Device x, Action a) { a(); });
-            rd.OnReport(Reply(1, 0x8F, 0x00, 0x00, 0x09));
+            rd.OnReport(Reply(1, 0x8F, 0x06, 0x1B, 0x09));   // [3] feature, [4] função|swId, [5] código
             True(!d.Connected, "an unreachable reply must hide the device");
         }
 
@@ -182,6 +182,33 @@ namespace GearBattery.Tests
                             }
                         True(any, "visible pixels at " + px); True(diff, "normal and risk differ at " + px);
                     }
+        }
+
+        // ---------------------------------------------------------------- Final review fixes
+        static LogitechReader Reader(Device d) { return new LogitechReader(d, delegate { }, delegate (Device x, Action a) { a(); }); }
+
+        static void T_Final_OtherAppsErrorIgnored()
+        {
+            var d = new Device { Key = "lg-sl2", State = DevState.Ok, Level = 60 };
+            Reader(d).OnReport(Reply(1, 0x8F, 0x06, 0x11, 0x09));   // swId 1: pedido do LG HUB
+            True(d.Connected, "an error for another app's request must be ignored");
+        }
+
+        static void T_Final_ProbeNotRestartedWhileInFlight()
+        {
+            var rd = Reader(new Device { Key = "lg-sl2" });
+            True(rd.NextQuery() != null, "first query starts discovery");
+            True(rd.NextQuery() == null, "a second query within 2 s must not restart discovery");
+        }
+
+        static void T_Final_WiredWithoutBatteryFallsBackToReceiver()
+        {
+            var d = new Device { Key = "lg-sl2" };
+            var rd = Reader(d);
+            rd.BeginWiredProbeForTest();
+            Eq((byte)0xFF, rd.DevIndex, "probing the cable");
+            for (int i = 0; i < 3; i++) rd.OnReport(Reply(0xFF, 0x00, 0x0B, 0x00));   // root: feature ausente (índice 0)
+            Eq((byte)0x01, rd.DevIndex, "a cable device without battery must not replace the receiver");
         }
     }
 }
