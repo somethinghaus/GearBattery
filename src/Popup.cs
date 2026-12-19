@@ -191,7 +191,7 @@ namespace GearBattery
                 // sem foto: o ícone desenhado numa pastilha do tamanho das fotos, para as linhas alinharem
                 var tile = new RectangleF(r.X + P(10), r.Y + (r.Height - P(40)) / 2f, P(40), P(40));
                 using (var tp = Round(tile, P(10))) using (var tb = new SolidBrush(th.Track)) g.FillPath(tb, tp);
-                DeviceGlyphs.Draw(g, row.Kind, th.Text, tile.X + P(9), tile.Y + P(9), P(22));
+                DeviceGlyphs.Draw(g, row.Kind, th.Text, th.Track, Rectangle.Round(tile), P(24));
             }
 
             float tx = r.X + P(60);
@@ -209,7 +209,7 @@ namespace GearBattery
             float dx = tx;
             if (row.Accent == Accent.Charging)
             {
-                using (var pen = Glyphs.MakePen(th.Accent, P(1.6f))) Glyphs.Bolt(g, pen, dx - P(2), r.Y + P(31), P(16));
+                DeviceGlyphs.DrawBolt(g, th.Accent, th.Card, new Rectangle((int)dx - (int)P(1), (int)(r.Y + P(31)), (int)P(14), (int)P(16)), P(14));
                 dx += P(15);
             }
             using (var f = Fonts.Get(P(12), false))

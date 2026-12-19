@@ -1,6 +1,6 @@
-// Ícones dos dispositivos no popup, desenhados de raiz numa grelha de 24 (silhuetas cheias com recortes).
-// Os recortes são buracos no próprio desenho, por isso funcionam sobre qualquer fundo.
-using System;
+// Ícones dos dispositivos e do "a carregar": Material Symbols (Rounded, preenchidos), da Google.
+// Licença Apache 2.0, ver NOTICE. Guardados como traçados vetoriais: nítidos em qualquer escala.
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
@@ -8,86 +8,36 @@ namespace GearBattery
 {
     static class DeviceGlyphs
     {
-        public static void Draw(Graphics g, DeviceKind kind, Color c, float x, float y, float size)
+        // viewBox de todos: 0 -960 960 960
+        const string Mouse = "M480-80q-117 0-198.5-81.5T200-360v-160h560v160q0 117-81.5 198.5T480-80ZM200-600q0-105 68-183.5T440-877v277H200Zm320 0v-277q104 15 172 93.5T760-600H520Z";
+        const string Headset = "M200-160q-33 0-56.5-23.5T120-240v-280q0-74 28.5-139.5T226-774q49-49 114.5-77.5T480-880q74 0 139.5 28.5T734-774q49 49 77.5 114.5T840-520v400q0 33-23.5 56.5T760-40H520q-17 0-28.5-11.5T480-80q0-17 11.5-28.5T520-120h240v-40h-80q-33 0-56.5-23.5T600-240v-160q0-33 23.5-56.5T680-480h80v-40q0-116-82-198t-198-82q-116 0-198 82t-82 198v40h80q33 0 56.5 23.5T360-400v160q0 33-23.5 56.5T280-160h-80Z";
+        const string Keyboard = "M160-200q-33 0-56.5-23.5T80-280v-400q0-33 23.5-56.5T160-760h640q33 0 56.5 23.5T880-680v400q0 33-23.5 56.5T800-200H160Zm200-120h240q17 0 28.5-11.5T640-360q0-17-11.5-28.5T600-400H360q-17 0-28.5 11.5T320-360q0 17 11.5 28.5T360-320ZM240-560q17 0 28.5-11.5T280-600q0-17-11.5-28.5T240-640q-17 0-28.5 11.5T200-600q0 17 11.5 28.5T240-560Zm120 0q17 0 28.5-11.5T400-600q0-17-11.5-28.5T360-640q-17 0-28.5 11.5T320-600q0 17 11.5 28.5T360-560Zm120 0q17 0 28.5-11.5T520-600q0-17-11.5-28.5T480-640q-17 0-28.5 11.5T440-600q0 17 11.5 28.5T480-560Zm120 0q17 0 28.5-11.5T640-600q0-17-11.5-28.5T600-640q-17 0-28.5 11.5T560-600q0 17 11.5 28.5T600-560Zm120 0q17 0 28.5-11.5T760-600q0-17-11.5-28.5T720-640q-17 0-28.5 11.5T680-600q0 17 11.5 28.5T720-560ZM240-440q17 0 28.5-11.5T280-480q0-17-11.5-28.5T240-520q-17 0-28.5 11.5T200-480q0 17 11.5 28.5T240-440Zm120 0q17 0 28.5-11.5T400-480q0-17-11.5-28.5T360-520q-17 0-28.5 11.5T320-480q0 17 11.5 28.5T360-440Zm120 0q17 0 28.5-11.5T520-480q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480q0 17 11.5 28.5T480-440Zm120 0q17 0 28.5-11.5T640-480q0-17-11.5-28.5T600-520q-17 0-28.5 11.5T560-480q0 17 11.5 28.5T600-440Zm120 0q17 0 28.5-11.5T760-480q0-17-11.5-28.5T720-520q-17 0-28.5 11.5T680-480q0 17 11.5 28.5T720-440Z";
+        const string Bolt = "M360-360H236q-24 0-35.5-21.5T203-423l299-430q10-14 26-19.5t33 .5q17 6 25 21t6 32l-32 259h155q26 0 36.5 23t-6.5 43L416-100q-11 13-27 17t-31-3q-15-7-23.5-21.5T328-139l32-221Z";
+
+        static readonly Dictionary<string, GraphicsPath> cache = new Dictionary<string, GraphicsPath>();
+
+        static GraphicsPath Get(string d)
+        {
+            GraphicsPath p;
+            if (!cache.TryGetValue(d, out p)) cache[d] = p = SvgPath.Parse(d, 0, -960, 960, 24f);
+            return p;
+        }
+
+        static string For(DeviceKind k) { return k == DeviceKind.Headset ? Headset : k == DeviceKind.Keyboard ? Keyboard : Mouse; }
+
+        // ícone de px×px centrado em r
+        public static void Draw(Graphics g, DeviceKind kind, Color c, Color back, Rectangle r, float px) { Fill(g, For(kind), c, r, px); }
+        public static void DrawBolt(Graphics g, Color c, Color back, Rectangle r, float px) { Fill(g, Bolt, c, r, px); }
+
+        static void Fill(Graphics g, string d, Color c, Rectangle r, float px)
         {
             var st = g.Save();
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            g.TranslateTransform(x, y);
-            g.ScaleTransform(size / 24f, size / 24f);
-            using (var b = new SolidBrush(c))
-            using (var p = kind == DeviceKind.Mouse ? Mouse() : kind == DeviceKind.Headset ? Headset() : Keyboard())
-                g.FillPath(b, p);
+            g.TranslateTransform(r.X + (r.Width - px) / 2f, r.Y + (r.Height - px) / 2f);
+            g.ScaleTransform(px / 24f, px / 24f);
+            using (var b = new SolidBrush(c)) g.FillPath(b, Get(d));
             g.Restore(st);
-        }
-
-        // rato visto de cima: forma de ovo (mais largo atrás), dois botões, roda
-        static GraphicsPath Mouse()
-        {
-            var p = new GraphicsPath(FillMode.Alternate);
-            p.StartFigure();
-            p.AddBezier(12f, 1.6f, 15.6f, 1.6f, 17.6f, 4.2f, 17.9f, 9.0f);
-            p.AddBezier(17.9f, 9.0f, 18.3f, 15.2f, 17.6f, 22.4f, 12f, 22.4f);
-            p.AddBezier(12f, 22.4f, 6.4f, 22.4f, 5.7f, 15.2f, 6.1f, 9.0f);
-            p.AddBezier(6.1f, 9.0f, 6.4f, 4.2f, 8.4f, 1.6f, 12f, 1.6f);
-            p.CloseFigure();
-            // linha entre os botões (recorte fino até à roda)
-            p.AddRectangle(new RectangleF(11.45f, 1.5f, 1.1f, 2.6f));
-            // roda
-            p.AddPath(Round(10.75f, 4.2f, 2.5f, 4.6f, 1.25f), false);
-            // fim dos botões: arco fino
-            p.StartFigure();
-            p.AddBezier(6.2f, 10.2f, 9.6f, 11.7f, 14.4f, 11.7f, 17.8f, 10.2f);
-            p.AddLine(17.8f, 10.2f, 17.82f, 11.3f);
-            p.AddBezier(17.82f, 11.3f, 14.4f, 12.8f, 9.6f, 12.8f, 6.18f, 11.3f);
-            p.CloseFigure();
-            return p;
-        }
-
-        // auscultadores de frente: arco, hastes e duas conchas com almofada
-        static GraphicsPath Headset()
-        {
-            var p = new GraphicsPath(FillMode.Winding);
-            // arco (banda) com 2.2 de espessura
-            p.StartFigure();
-            p.AddArc(3.0f, 2.2f, 18f, 18f, 180, 180);
-            p.AddLine(21f, 11.2f, 18.8f, 11.2f);
-            p.AddArc(5.2f, 4.4f, 13.6f, 13.6f, 0, -180);
-            p.CloseFigure();
-            // conchas
-            p.AddPath(Round(2.2f, 11.6f, 6.2f, 10.4f, 2.6f), false);
-            p.AddPath(Round(15.6f, 11.6f, 6.2f, 10.4f, 2.6f), false);
-            var cut = new GraphicsPath(FillMode.Alternate);
-            cut.AddPath(p, false);
-            // almofadas (recorte junto à cabeça)
-            cut.AddPath(Round(6.6f, 13.6f, 1.0f, 6.4f, 0.5f), false);
-            cut.AddPath(Round(16.4f, 13.6f, 1.0f, 6.4f, 0.5f), false);
-            p.Dispose();
-            return cut;
-        }
-
-        // teclado: corpo com teclas recortadas e barra de espaço
-        static GraphicsPath Keyboard()
-        {
-            var p = new GraphicsPath(FillMode.Alternate);
-            p.AddPath(Round(1.2f, 5.2f, 21.6f, 13.6f, 2.6f), false);
-            for (int row = 0; row < 2; row++)
-                for (int i = 0; i < 7; i++)
-                    p.AddPath(Round(3.6f + i * 2.5f, 7.8f + row * 2.6f, 1.6f, 1.6f, 0.4f), false);
-            p.AddPath(Round(7.4f, 13.4f, 9.2f, 1.7f, 0.6f), false);
-            return p;
-        }
-
-        static GraphicsPath Round(float x, float y, float w, float h, float r)
-        {
-            var p = new GraphicsPath();
-            float d = r * 2;
-            p.AddArc(x, y, d, d, 180, 90);
-            p.AddArc(x + w - d, y, d, d, 270, 90);
-            p.AddArc(x + w - d, y + h - d, d, d, 0, 90);
-            p.AddArc(x, y + h - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
         }
     }
 }

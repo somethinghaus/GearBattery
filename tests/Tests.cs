@@ -242,5 +242,52 @@ namespace GearBattery.Tests
                 True(b.GetPixel(1, 1).A == 255, "a photo without a white background is left as it is");
             }
         }
+
+        // ---------------------------------------------------------------- Lembrete para carregar
+        static Device Low(int lvl) { return new Device { Key = "lg-sl2", Model = "PRO X SUPERLIGHT 2", State = DevState.Ok, Level = lvl }; }
+
+        static void T_Reminder_OnceOutsideGame()
+        {
+            Risk.Threshold = 15; Reminder.Enabled = true; Reminder.ResetForTest();
+            var d = Low(9);
+            Eq(1, Reminder.Due(new[] { d }, false).Count, "low and not gaming: remind");
+            Eq(0, Reminder.Due(new[] { d }, false).Count, "only once");
+        }
+
+        static void T_Reminder_WaitsWhileGaming()
+        {
+            Risk.Threshold = 15; Reminder.Enabled = true; Reminder.ResetForTest();
+            var d = Low(9);
+            Eq(0, Reminder.Due(new[] { d }, true).Count, "never while a game is in front");
+            True(Reminder.Pending(new[] { d }), "kept for later");
+            Eq(1, Reminder.Due(new[] { d }, false).Count, "shown after leaving the game");
+        }
+
+        static void T_Reminder_RearmsAfterCharging()
+        {
+            Risk.Threshold = 15; Reminder.Enabled = true; Reminder.ResetForTest();
+            var d = Low(9);
+            Reminder.Due(new[] { d }, false);
+            d.Charging = true; Reminder.Due(new[] { d }, false);
+            d.Charging = false; d.Level = 12;
+            Eq(1, Reminder.Due(new[] { d }, false).Count, "after a charge it may remind again");
+        }
+
+        static void T_Reminder_NoFlapAroundThreshold()
+        {
+            Risk.Threshold = 15; Reminder.Enabled = true; Reminder.ResetForTest();
+            var d = Low(14);
+            Reminder.Due(new[] { d }, false);
+            d.Level = 16; Reminder.Due(new[] { d }, false);   // reading jitter, not a charge
+            d.Level = 14;
+            Eq(0, Reminder.Due(new[] { d }, false).Count, "jitter around the threshold does not remind twice");
+        }
+
+        static void T_Reminder_Off()
+        {
+            Risk.Threshold = 15; Reminder.Enabled = false; Reminder.ResetForTest();
+            Eq(0, Reminder.Due(new[] { Low(5) }, false).Count, "switched off in the menu: no reminder");
+            Reminder.Enabled = true;
+        }
     }
 }
