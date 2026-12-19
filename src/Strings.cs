@@ -1,11 +1,11 @@
-// Todos os textos que o utilizador vê, em inglês (EUA). São a reserva: cada língua em lang\<código>.txt
-// substitui estes valores (Lang.Apply). Uma chave nova aqui tem de entrar em todos os ficheiros de lang\
-// (o teste T_Lang_EveryLanguageIsComplete falha até lá).
+// All the text the user sees, in English (US). It is the fallback: each language in lang\<code>.txt
+// overrides these values (Lang.Apply). A new key here must be added to every file in lang\
+// (the test T_Lang_EveryLanguageIsComplete fails until then).
 namespace GearBattery
 {
     static class Strings
     {
-        public const string AppName = "GearBattery";   // a marca nunca se traduz
+        public const string AppName = "GearBattery";   // the brand name is never translated
 
         public static string LanguageName = "English (United States)";
 
@@ -14,11 +14,11 @@ namespace GearBattery
         public static string Learning = "learning…";
         public static string FullyCharged = "fully charged";
         public static string Charging = "charging";
-        public static string FullIn = "full in {0}";        // {0}: tempo, ex. "~1 h 10"
-        public static string Left = "{0} left";              // {0}: tempo, ex. "~14 h"
+        public static string FullIn = "full in {0}";        // {0}: time, e.g. "~1 h 10"
+        public static string Left = "{0} left";              // {0}: time, e.g. "~14 h"
         public static string Minutes = "~{0} min";
         public static string Hours = "~{0} h";
-        public static string HoursMinutes = "~{0} h {1}";    // {1}: minutos com 2 algarismos
+        public static string HoursMinutes = "~{0} h {1}";    // {1}: minutes with 2 digits
         public static string Days = "~{0} d";
         public static string DaysHours = "~{0} d {1} h";
 
@@ -27,13 +27,13 @@ namespace GearBattery
         public static string SettingsMenu = "Settings…";
         public static string Quit = "Quit";
 
-        // avisos
-        public static string ReminderTitle = "{0} at {1}%";            // {0}: dispositivo, {1}: nível
+        // notifications
+        public static string ReminderTitle = "{0} at {1}%";            // {0}: device, {1}: level
         public static string ReminderText = "Plug it in when you have a moment.";
         public static string FullTitle = "{0} is fully charged";
         public static string FullText = "You can unplug it now.";
 
-        // definições
+        // settings
         public static string SettingsTitle = "Settings";
         public static string General = "General";
         public static string StartWithWindows = "Start with Windows";

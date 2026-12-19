@@ -1,4 +1,4 @@
-// Tema do popup e ícones de linha dos dispositivos.
+// Popup theme and line icons of the devices.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,7 +8,7 @@ using Microsoft.Win32;
 
 namespace GearBattery
 {
-    // ------------------------------------------------------------------ Tema
+    // ------------------------------------------------------------------ Theme
     class Theme
     {
         public bool Dark;
@@ -31,7 +31,7 @@ namespace GearBattery
             return Make(!ReadLight("AppsUseLightTheme"));
         }
 
-        // Paleta GearBattery (Ciano elétrico): ciano = energia/carga, laranja = risco
+        // GearBattery palette (Electric Cyan): cyan = energy/charge, orange = risk
         public static Theme Make(bool dark)
         {
             var t = new Theme();
@@ -64,7 +64,7 @@ namespace GearBattery
         }
     }
 
-    // ------------------------------------------------------------------ Ícones de linha (grelha 24×24)
+    // ------------------------------------------------------------------ Line icons (24×24 grid)
     static class Glyphs
     {
         internal static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
@@ -134,11 +134,11 @@ namespace GearBattery
             DeviceFilled(g, pen.Color, mouse, x, y, size);
         }
 
-        // Ícones cheios ao estilo SF Symbols (grelha 24×24). Os recortes são buracos no próprio desenho,
-        // por isso funcionam sobre qualquer fundo (incluindo a barra transparente).
+        // Filled icons in the style of SF Symbols (24×24 grid). The cut-outs are holes in the shape itself,
+        // so they work on any background (including the transparent taskbar).
         public static void DeviceFilled(Graphics g, Color c, bool mouse, float x, float y, float size)
         {
-            bool detail = size >= 22;   // no painel; na barra (16 px) a versão simples fica mais nítida
+            bool detail = size >= 22;   // in the panel; in the tray (16 px) the simple version is sharper
             GraphicsState st; Begin(g, x, y, size, out st);
             using (var b = new SolidBrush(c))
             {
@@ -147,22 +147,22 @@ namespace GearBattery
                     using (var p = new GraphicsPath(FillMode.Alternate))
                     {
                         p.AddPath(RoundRect(5.5f, 1.5f, 13, 21, 6.5f), false);
-                        p.AddPath(RoundRect(10.6f, 5.0f, 2.8f, 6.0f, 1.4f), false);          // roda
-                        p.AddRectangle(new RectangleF(11.35f, 1.55f, 1.3f, 3.45f));            // divisão dos botões
+                        p.AddPath(RoundRect(10.6f, 5.0f, 2.8f, 6.0f, 1.4f), false);          // wheel
+                        p.AddRectangle(new RectangleF(11.35f, 1.55f, 1.3f, 3.45f));            // button divider
                         if (detail)
                         {
-                            p.AddPath(RoundRect(6.9f, 8.6f, 1.1f, 2.4f, 0.55f), false);          // botões laterais
+                            p.AddPath(RoundRect(6.9f, 8.6f, 1.1f, 2.4f, 0.55f), false);          // side buttons
                             p.AddPath(RoundRect(6.9f, 11.6f, 1.1f, 2.4f, 0.55f), false);
-                            p.AddPath(RoundRect(9.0f, 16.6f, 6.0f, 1.0f, 0.5f), false);          // linha da base
+                            p.AddPath(RoundRect(9.0f, 16.6f, 6.0f, 1.0f, 0.5f), false);          // base line
                         }
                         g.FillPath(b, p);
                     }
-                    if (detail)   // nervuras da roda
+                    if (detail)   // wheel ridges
                         for (int i = 0; i < 3; i++) g.FillRectangle(b, 11.2f, 6.3f + i * 1.3f, 1.6f, 0.55f);
                 }
                 else
                 {
-                    // fita: anel grosso (com almofada no topo na versão detalhada)
+                    // headband: thick ring (with a pad on top in the detailed version)
                     float cx = 12, cy = 12.2f;
                     using (var band = new GraphicsPath())
                     {
@@ -181,7 +181,7 @@ namespace GearBattery
                             pad.CloseFigure();
                             g.FillPath(b, pad);
                         }
-                    // conchas: casca + almofada recortada virada para dentro
+                    // ear cups: shell + cut-out pad facing inwards
                     using (var p = new GraphicsPath(FillMode.Alternate))
                     {
                         p.AddPath(RoundRect(2.0f, 12.4f, 6.6f, 9.6f, 2.8f), false);
@@ -190,7 +190,7 @@ namespace GearBattery
                         p.AddPath(RoundRect(16.7f, 13.9f, 1.2f, 6.6f, 0.6f), false);
                         g.FillPath(b, p);
                     }
-                    if (detail)   // braços que ligam a fita às conchas
+                    if (detail)   // arms that connect the headband to the ear cups
                     {
                         g.FillRectangle(b, 3.4f, 11.0f, 1.6f, 1.8f);
                         g.FillRectangle(b, 19.0f, 11.0f, 1.6f, 1.8f);

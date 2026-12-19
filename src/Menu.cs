@@ -1,4 +1,4 @@
-// Menu do botão direito com as cores do tema.
+// Right-click menu using the theme colors.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,7 +8,7 @@ using Microsoft.Win32;
 
 namespace GearBattery
 {
-    // ------------------------------------------------------------------ Menu escuro
+    // ------------------------------------------------------------------ Dark menu
     class MenuColors : ProfessionalColorTable
     {
         readonly Theme t;
@@ -29,8 +29,8 @@ namespace GearBattery
         public override Color CheckPressedBackground { get { return t.Hover; } }
     }
 
-    // Desenho próprio ao estilo dos menus do Windows 11: texto centrado, realce arredondado,
-    // setas finas, visto na cor da marca. Os cantos redondos e a borda vêm do DWM (RoundAndTint).
+    // Custom drawing in the style of Windows 11 menus: centered text, rounded highlight,
+    // thin arrows, check mark in the brand color. The rounded corners and border come from DWM (RoundAndTint).
     class MenuRenderer : ToolStripRenderer
     {
         readonly Theme t;
@@ -92,7 +92,7 @@ namespace GearBattery
 
     static class MenuStyle
     {
-        // letra e medidas comuns a todos os menus e submenus
+        // font and measurements shared by all menus and submenus
         public static Font Font(bool bold)
         {
             var names = new List<string>(Fonts.Cjk(bold));

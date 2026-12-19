@@ -1,4 +1,4 @@
-// Dispositivos: estado comum a todas as marcas.
+// Devices: state shared by all brands.
 using System;
 
 namespace GearBattery
@@ -9,7 +9,7 @@ namespace GearBattery
 
     class Device
     {
-        public string Key, Name, Model;   // Key: identificação estável (histórico), ex. "lg-sl2"
+        public string Key, Name, Model;   // Key: stable identifier (history), e.g. "lg-sl2"
         public DeviceKind Kind;
         public bool IsMouse { get { return Kind == DeviceKind.Mouse; } set { Kind = value ? DeviceKind.Mouse : DeviceKind.Headset; } }
         public bool Connected { get { return State == DevState.Ok; } }
@@ -19,8 +19,8 @@ namespace GearBattery
         public DateTime LastQuery, LastReply;
         int pending = -1, pendingCount;
 
-        // Suaviza a leitura: a bateria oscila entre passos vizinhos (ex.: 30 ↔ 40).
-        // Sem carregar, uma descida precisa de 2 leituras iguais seguidas e uma subida de 3.
+        // Smooths the reading: the battery flickers between neighbouring steps (e.g. 30 ↔ 40).
+        // When not charging, a drop needs 2 identical readings in a row and a rise needs 3.
         public void Accept(int raw, bool charging, bool full)
         {
             bool wasOk = State == DevState.Ok;

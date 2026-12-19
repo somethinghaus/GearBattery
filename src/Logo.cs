@@ -1,6 +1,6 @@
-// Símbolo "Arco de barras": anel aberto de 4 barras na grelha áurea (64 unidades, centro 32,32).
-// Abertura de 52.5° (360/φ⁴) centrada a 45° (canto superior direito). A 1.ª barra, junto à abertura do lado
-// direito, é a energia (ciano). Em risco, só ela fica acesa, na cor de risco; as outras três apagam-se.
+// "Bar Arc" symbol: open ring of 4 bars on the golden grid (64 units, center 32,32).
+// 52.5° opening (360/φ⁴) centered at 45° (upper right). The 1st bar, next to the opening on the
+// right side, is the energy (cyan). At risk, only it stays lit, in the risk color; the other three go dark.
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -18,13 +18,13 @@ namespace GearBattery
 
         const float Gap = 52.5f, GapCentre = 45f;
 
-        // ícone da tray: cada tamanho tem raio, traço e separação próprios (a 16 px a grelha de píxeis manda)
+        // tray icon: each size has its own radius, stroke and spacing (at 16 px the pixel grid rules)
         public static Bitmap Render(int px, LogoState s, bool lightTaskbar)
         {
             float r, w, sep;
             switch (px)
             {
-                case 16: r = 5.75f; w = 2.5f; sep = 22f; break;   // ocupa ~14 px, como os ícones do sistema
+                case 16: r = 5.75f; w = 2.5f; sep = 22f; break;   // fills ~14 px, like the system icons
                 case 20: r = 7.25f; w = 3f; sep = 19f; break;
                 case 24: r = 8.75f; w = 3.5f; sep = 17f; break;
                 case 32: r = 11.75f; w = 4.5f; sep = 13f; break;
@@ -43,7 +43,7 @@ namespace GearBattery
             return bmp;
         }
 
-        // versão vetorial (popup, ícone da app): proporções exatas da grelha de 64
+        // vector version (popup, app icon): exact proportions of the 64 grid
         public static void DrawSymbol(Graphics g, RectangleF box, Color ink, Color accent, LogoState s)
         {
             float k = Math.Min(box.Width, box.Height) / 64f;
@@ -53,7 +53,7 @@ namespace GearBattery
         static void Ring(Graphics g, float cx, float cy, float r, float w, float sep, Color ink, Color acc, LogoState s)
         {
             float span = 360f - Gap, seg = (span - 3 * sep) / 4f;
-            // GDI+ mede os ângulos no sentido dos ponteiros (y para baixo): a borda direita da abertura fica a -(45-26.25)
+            // GDI+ measures angles clockwise (y down): the right edge of the opening is at -(45-26.25)
             float a = -(GapCentre - Gap / 2f);
             var rect = new RectangleF(cx - r, cy - r, 2 * r, 2 * r);
             for (int i = 0; i < 4; i++)
@@ -65,7 +65,7 @@ namespace GearBattery
             }
         }
 
-        // ícone com canal alfa verdadeiro (PNG dentro de um .ico); Bitmap.GetHicon serrilha as bordas
+        // icon with a true alpha channel (PNG inside an .ico); Bitmap.GetHicon jags the edges
         public static Icon ToIcon(Bitmap bmp)
         {
             byte[] png;
@@ -81,7 +81,7 @@ namespace GearBattery
             return new Icon(ico, bmp.Width, bmp.Height);
         }
 
-        // folha de pré-visualização: cada tamanho e estado, nas barras escura e clara, ampliado 8×
+        // preview sheet: every size and state, on dark and light taskbars, magnified 8×
         public static void WriteSheet(string dir)
         {
             int[] sizes = { 16, 20, 24, 32 };
@@ -102,7 +102,7 @@ namespace GearBattery
                             {
                                 b.Save(System.IO.Path.Combine(dir, "icon_" + sizes[i] + "_" + st.ToString().ToLower() + "_" + (light ? "light" : "dark") + ".png"));
                                 g.DrawImage(b, i * cell + 12, row * cell + 12, sizes[i] * 8, sizes[i] * 8);
-                                g.DrawImage(b, i * cell + 12 + sizes[i] * 8 + 2, row * cell + 12, sizes[i], sizes[i]);   // tamanho real
+                                g.DrawImage(b, i * cell + 12 + sizes[i] * 8 + 2, row * cell + 12, sizes[i], sizes[i]);   // actual size
                             }
                         row++;
                     }

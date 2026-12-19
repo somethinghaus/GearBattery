@@ -1,6 +1,6 @@
-// Fotos dos periféricos do próprio utilizador: %LOCALAPPDATA%\GearBattery\devices\<chave>.png (ex.: lg-sl2.png).
-// O projeto não inclui fotos das marcas; quem quiser põe as suas. Sem foto, o popup usa o ícone desenhado.
-// As imagens só são lidas enquanto o popup está aberto e são libertadas ao fechar.
+// Photos of the user's own peripherals: %LOCALAPPDATA%\GearBattery\devices\<key>.png (e.g. lg-sl2.png).
+// The project ships no brand photos; users add their own. Without a photo, the popup uses the drawn icon.
+// Images are only loaded while the popup is open and are released when it closes.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -13,14 +13,14 @@ namespace GearBattery
     {
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
 
-        internal static bool Off;   // imagens do README: só os ícones de origem, nunca as fotos de quem corre
+        internal static bool Off;   // README images: built-in icons only, never the photos of whoever runs it
 
         public static string Folder
         {
             get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GearBattery\\devices"); }
         }
 
-        // imagem já reduzida a px×px (qualidade alta), ou null se o utilizador não tiver posto nenhuma
+        // image already scaled to px×px (high quality), or null if the user has not added one
         public static Bitmap Get(string key, int px)
         {
             if (string.IsNullOrEmpty(key) || Off) return null;
@@ -32,7 +32,7 @@ namespace GearBattery
             {
                 string f = System.IO.Path.Combine(Folder, key + ".png");
                 if (System.IO.File.Exists(f))
-                    using (var ms = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(f)))   // sem prender o ficheiro
+                    using (var ms = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(f)))   // without locking the file
                     using (var src = new Bitmap(ms))
                     {
                         b = new Bitmap(px, px, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
@@ -63,11 +63,11 @@ namespace GearBattery
             Release();
         }
 
-        // Importa qualquer imagem (PNG, JPG, WebP do Windows…): tira o fundo branco se tiver, recorta, centra
-        // num quadrado de 128 e guarda como <chave>.png. Devolve null se correu bem, ou a razão do erro.
+        // Imports any image (PNG, JPG, WebP via Windows…): removes a white background if present, crops, centers
+        // in a 128 square and saves it as <key>.png. Returns null on success, or the error reason.
         public static string Import(string key, string file)
         {
-            // a chave vira nome de ficheiro: só letras, algarismos e hífen (nada de ..\ nem caminhos)
+            // the key becomes a file name: letters, digits and hyphen only (no ..\ or paths)
             if (string.IsNullOrEmpty(key) || !System.Text.RegularExpressions.Regex.IsMatch(key, "^[a-z0-9-]{1,40}$")) return Strings.PictureNoDevice;
             try
             {
@@ -76,7 +76,7 @@ namespace GearBattery
                 using (var ms = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
                 using (var img = Image.FromStream(ms, false, false))
                 {
-                    if (img is System.Drawing.Imaging.Metafile) return Strings.PictureUnreadable;   // só imagens de píxeis
+                    if (img is System.Drawing.Imaging.Metafile) return Strings.PictureUnreadable;   // raster images only
                     if ((long)img.Width * img.Height > 100L * 1000 * 1000) return Strings.PictureTooLarge;
                     Upright(img);
                     src = Shrink(img, 1024);
@@ -103,7 +103,7 @@ namespace GearBattery
                     }
                 }
                 Release();
-                GC.Collect();   // as cópias grandes ficam na memória de objetos grandes até uma recolha completa
+                GC.Collect();   // large copies stay on the large object heap until a full collection
                 return null;
             }
             catch (OutOfMemoryException) { return Strings.PictureUnreadable; }
@@ -111,9 +111,9 @@ namespace GearBattery
             catch (Exception e) { return e.Message; }
         }
 
-        // Fundo branco -> transparente: só quando a imagem não tem transparência e a borda é quase toda branca.
-        // Apaga o branco ligado à borda e as zonas brancas grandes fechadas (o interior do arco de uns phones).
-        // cópia com no máximo max px no lado maior (uma foto de telemóvel tem 12 MP e o resultado tem 128 px)
+        // White background -> transparent: only when the image has no transparency and the border is almost entirely white.
+        // Removes white connected to the border and large enclosed white areas (e.g. the inside of a headset's arc).
+        // copy with at most max px on the longer side (a phone photo is 12 MP and the result is 128 px)
         internal static Bitmap Shrink(Image b, int max)
         {
             double k = Math.Min(1.0, (double)max / Math.Max(b.Width, b.Height));
@@ -127,7 +127,7 @@ namespace GearBattery
             return r;
         }
 
-        // roda como a câmara indicou (EXIF 0x0112), senão as fotos de telemóvel entram deitadas
+        // rotate as the camera indicated (EXIF 0x0112), otherwise phone photos come in sideways
         static void Upright(Image img)
         {
             try
@@ -149,12 +149,12 @@ namespace GearBattery
             System.Runtime.InteropServices.Marshal.Copy(data.Scan0, px, 0, px.Length);
             try
             {
-                foreach (int c in px) if (((c >> 24) & 0xFF) < 250) return;   // já tem transparência: fica como está
+                foreach (int c in px) if (((c >> 24) & 0xFF) < 250) return;   // already has transparency: leave as is
                 Func<int, bool> white = delegate (int c) { return Math.Min(Math.Min((c >> 16) & 0xFF, (c >> 8) & 0xFF), c & 0xFF) >= 232; };
                 int border = 0, bw = 0;
                 for (int x = 0; x < W; x++) { border += 2; if (white(px[x])) bw++; if (white(px[(H - 1) * W + x])) bw++; }
                 for (int y = 0; y < H; y++) { border += 2; if (white(px[y * W])) bw++; if (white(px[y * W + W - 1])) bw++; }
-                if (bw < border * 0.9) return;   // fundo que não é branco: não mexe
+                if (bw < border * 0.9) return;   // background is not white: leave it alone
 
                 var bg = new bool[W * H];
                 var seen = new bool[W * H];
@@ -184,7 +184,7 @@ namespace GearBattery
                     int x = i % W, y = i / W;
                     bool edge = (x > 0 && bg[i - 1]) || (x < W - 1 && bg[i + 1]) || (y > 0 && bg[i - W]) || (y < H - 1 && bg[i + W]);
                     if (!edge) continue;
-                    // borda: desfaz a mistura com o branco para não ficar um halo claro
+                    // edge: undo the blend with white to avoid a light halo
                     int c = px[i], r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, bl = c & 0xFF;
                     float a = Math.Max(0f, Math.Min(1f, (255 - Math.Min(Math.Min(r, g), bl)) / 255f * 1.5f));
                     if (a < 0.03f) { px[i] = 0; continue; }
@@ -201,7 +201,7 @@ namespace GearBattery
             if (!seen[j] && white(px[j])) { seen[j] = true; st.Push(j); }
         }
 
-        // retângulo com tudo o que não é transparente
+        // rectangle covering everything that is not transparent
         internal static Rectangle ContentBox(Bitmap b)
         {
             int x0 = b.Width, y0 = b.Height, x1 = -1, y1 = -1;

@@ -1,5 +1,5 @@
 @echo off
-rem Compila e corre os testes (Tests.exe). Sai com o código de saída dos testes.
+rem Builds and runs the tests (Tests.exe). Exits with the tests' exit code.
 setlocal enabledelayedexpansion
 cd /d "%~dp0\.."
 set RES=

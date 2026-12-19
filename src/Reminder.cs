@@ -1,5 +1,5 @@
-// Lembrete para carregar: uma vez por descarga, nunca com um jogo à frente (fica guardado para depois).
-// Lógica pura aqui; o aviso e a deteção do jogo estão no App.
+// Charge reminder: once per discharge, never with a game in the foreground (kept for later).
+// Pure logic here; the notification and game detection live in App.
 using System.Collections.Generic;
 using Microsoft.Win32;
 
@@ -7,9 +7,9 @@ namespace GearBattery
 {
     static class Reminder
     {
-        public static bool Enabled = true;   // "Remind me to charge" no menu
+        public static bool Enabled = true;   // "Remind me to charge" in the menu
         const string Key = @"Software\GearBattery", Value = "RemindCharge";
-        const int Rearm = 5;                  // só volta a avisar depois de carregar ou de subir 5 pontos acima do limite
+        const int Rearm = 5;                  // only notifies again after charging or rising 5 points above the threshold
         static readonly Dictionary<string, bool> reminded = new Dictionary<string, bool>();
         static readonly Dictionary<string, bool> toldFull = new Dictionary<string, bool>();
 
@@ -37,7 +37,7 @@ namespace GearBattery
 
         static bool IsFull(Device d) { return Prefs.Visible(d) && (d.Full || (d.Charging && d.Level >= 100)); }
 
-        // carregado a 100% com o cabo ligado: diz uma vez por carga (para desligar o cabo)
+        // fully charged at 100% with the cable plugged in: say so once per charge (to unplug the cable)
         public static List<Device> FullDue(IEnumerable<Device> devices, bool gaming)
         {
             var due = new List<Device>();
@@ -45,7 +45,7 @@ namespace GearBattery
             {
                 bool done;
                 toldFull.TryGetValue(d.Key, out done);
-                if (!d.Charging && !d.Full) { toldFull[d.Key] = false; continue; }   // cabo desligado: a próxima carga volta a avisar
+                if (!d.Charging && !d.Full) { toldFull[d.Key] = false; continue; }   // cable unplugged: the next charge will notify again
                 if (!IsFull(d) || done || !Prefs.NotifyFull || gaming) continue;
                 toldFull[d.Key] = true;
                 due.Add(d);
@@ -53,7 +53,7 @@ namespace GearBattery
             return due;
         }
 
-        // os dispositivos a lembrar agora (e marca-os); com um jogo à frente não devolve nenhum
+        // the devices to remind about now (and marks them); with a game in the foreground it returns none
         public static List<Device> Due(IEnumerable<Device> devices, bool gaming)
         {
             var due = new List<Device>();
@@ -74,7 +74,7 @@ namespace GearBattery
             return due;
         }
 
-        // há um lembrete à espera (para voltar a ver quando o jogo fechar)
+        // a reminder is pending (to check again when the game closes)
         public static bool Pending(IEnumerable<Device> devices)
         {
             foreach (var d in devices)

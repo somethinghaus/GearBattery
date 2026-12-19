@@ -1,4 +1,4 @@
-// Testes sem framework: cada teste é um método; o programa imprime PASS n ou FAIL <nome> e sai com 0/1.
+// Framework-free tests: each test is a method; the program prints PASS n or FAIL <name> and exits with 0/1.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -99,7 +99,7 @@ namespace GearBattery.Tests
         {
             var d = new Device { Key = "lg-sl2", State = DevState.Ok, Level = 60 };
             var rd = new LogitechReader(d, delegate { }, delegate (Device x, Action a) { a(); });
-            rd.OnReport(Reply(1, 0x8F, 0x06, 0x1B, 0x09));   // [3] feature, [4] função|swId, [5] código
+            rd.OnReport(Reply(1, 0x8F, 0x06, 0x1B, 0x09));   // [3] feature, [4] function|swId, [5] code
             True(!d.Connected, "an unreachable reply must hide the device");
         }
 
@@ -190,7 +190,7 @@ namespace GearBattery.Tests
         static void T_Final_OtherAppsErrorIgnored()
         {
             var d = new Device { Key = "lg-sl2", State = DevState.Ok, Level = 60 };
-            Reader(d).OnReport(Reply(1, 0x8F, 0x06, 0x11, 0x09));   // swId 1: pedido do LG HUB
+            Reader(d).OnReport(Reply(1, 0x8F, 0x06, 0x11, 0x09));   // swId 1: request from LG HUB
             True(d.Connected, "an error for another app's request must be ignored");
         }
 
@@ -207,11 +207,11 @@ namespace GearBattery.Tests
             var rd = Reader(d);
             rd.BeginWiredProbeForTest();
             Eq((byte)0xFF, rd.DevIndex, "probing the cable");
-            for (int i = 0; i < 3; i++) rd.OnReport(Reply(0xFF, 0x00, 0x0B, 0x00));   // root: feature ausente (índice 0)
+            for (int i = 0; i < 3; i++) rd.OnReport(Reply(0xFF, 0x00, 0x0B, 0x00));   // root: feature absent (index 0)
             Eq((byte)0x01, rd.DevIndex, "a cable device without battery must not replace the receiver");
         }
 
-        // ---------------------------------------------------------------- Fotos dos periféricos
+        // ---------------------------------------------------------------- Peripheral photos
         static void T_Picture_WhiteBackgroundRemoved()
         {
             using (var b = new System.Drawing.Bitmap(200, 200))
@@ -219,9 +219,9 @@ namespace GearBattery.Tests
                 using (var g = System.Drawing.Graphics.FromImage(b))
                 {
                     g.Clear(System.Drawing.Color.White);
-                    using (var pen = new System.Drawing.Pen(System.Drawing.Color.Black, 20)) g.DrawEllipse(pen, 30, 30, 140, 140);   // anel: interior branco fechado e grande
+                    using (var pen = new System.Drawing.Pen(System.Drawing.Color.Black, 20)) g.DrawEllipse(pen, 30, 30, 140, 140);   // ring: large enclosed white interior
                     g.FillRectangle(System.Drawing.Brushes.Black, 5, 90, 20, 20);
-                    g.FillRectangle(System.Drawing.Brushes.White, 12, 97, 4, 4);   // reflexo pequeno: fica
+                    g.FillRectangle(System.Drawing.Brushes.White, 12, 97, 4, 4);   // small highlight: stays
                 }
                 DeviceImages.Cutout(b);
                 True(b.GetPixel(2, 2).A == 0, "background corner becomes transparent");
@@ -243,7 +243,7 @@ namespace GearBattery.Tests
             }
         }
 
-        // ---------------------------------------------------------------- Lembrete para carregar
+        // ---------------------------------------------------------------- Charge reminder
         static Device Low(int lvl) { return new Device { Key = "lg-sl2", Model = "PRO X SUPERLIGHT 2", State = DevState.Ok, Level = lvl }; }
 
         static void T_Reminder_OnceOutsideGame()
@@ -290,7 +290,7 @@ namespace GearBattery.Tests
             Reminder.Enabled = true;
         }
 
-        // ---------------------------------------------------------------- Definições por dispositivo e gerais
+        // ---------------------------------------------------------------- Per-device and general settings
         static Device Dev(string key, int lvl) { return new Device { Key = key, Model = key.ToUpper(), State = DevState.Ok, Level = lvl }; }
         static Func<Device, string> NoEstimate = delegate { return "~1 h"; };
 
@@ -361,7 +361,7 @@ namespace GearBattery.Tests
             Prefs.NotifyFull = true;
         }
 
-        // ---------------------------------------------------------------- Atalho de teclado
+        // ---------------------------------------------------------------- Keyboard shortcut
         static void T_Hotkey_NeedsCtrlOrAlt()
         {
             True(Hotkey.Valid(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.B), "Ctrl+Alt+B is fine");
@@ -385,7 +385,7 @@ namespace GearBattery.Tests
             Eq(0x4000 | 0x1 | 0x2, Hotkey.Modifiers(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.B), "MOD_ALT|MOD_CONTROL|MOD_NOREPEAT");
         }
 
-        // ---------------------------------------------------------------- Pacote de línguas
+        // ---------------------------------------------------------------- Language pack
         static void T_Lang_EveryLanguageIsComplete()
         {
             var keys = Lang.Keys();
@@ -470,11 +470,11 @@ namespace GearBattery.Tests
             Eq(false, g.Changed(d), "still asleep");
         }
 
-        // ---------------------------------------------------------------- Revisão final
+        // ---------------------------------------------------------------- Final review
         static void T_Review_FullAsTheReadersReportIt()
         {
             Fresh();
-            var d = Dev("lg-sl2", 100); d.Charging = false; d.Full = true;   // é assim que os leitores dizem "cheio"
+            var d = Dev("lg-sl2", 100); d.Charging = false; d.Full = true;   // this is how the readers report "full"
             Eq(1, Reminder.FullDue(new[] { d }, false).Count, "full with the cable in: tell once");
             d.Charging = true; d.Full = false;
             Eq(0, Reminder.FullDue(new[] { d }, false).Count, "charger flips back to charging at 100: no repeat");

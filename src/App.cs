@@ -1,5 +1,5 @@
-// GearBattery: um ícone na tray; o clique abre o popup com a bateria de cada periférico ligado.
-// Processo normal em modo utilizador: sem hooks, sem drivers, sem tocar noutros processos (seguro com anti-cheats).
+// GearBattery: a tray icon; clicking it opens a popup with the battery of each connected peripheral.
+// Normal user-mode process: no hooks, no drivers, no touching other processes (safe with anti-cheats).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace GearBattery
 {
-    // janela invisível que recebe os avisos de dispositivos ligados/desligados (WM_DEVICECHANGE)
+    // hidden window that receives device arrival/removal notices (WM_DEVICECHANGE)
     class MessageWindow : NativeWindow, IDisposable
     {
         readonly Action deviceChange;
@@ -41,8 +41,8 @@ namespace GearBattery
         LogoState shownState = (LogoState)(-1);
         bool shownLight;
         int shownSize;
-        internal static string UiTestOut;   // só nas versões de desenvolvimento (--uitest)
-        readonly System.Windows.Forms.Timer remindLater = new System.Windows.Forms.Timer { Interval = 60000 };   // só corre com um lembrete à espera
+        internal static string UiTestOut;   // dev builds only (--uitest)
+        readonly System.Windows.Forms.Timer remindLater = new System.Windows.Forms.Timer { Interval = 60000 };   // only runs while a reminder is pending
         internal readonly List<string> sentReminders = new List<string>();
         internal static bool MenuNow, SettingsNow;
 
@@ -55,7 +55,7 @@ namespace GearBattery
             Prefs.Load();
             Lang.Apply(Prefs.Language);
             if (!demo) MigrateAutostart();
-            // o Windows manda os avisos de dispositivos em rajada: junta-os e procura uma só vez
+            // Windows sends device notices in bursts: coalesce them and scan once
             var devTimer = new System.Windows.Forms.Timer { Interval = 400 };
             devTimer.Tick += delegate { devTimer.Stop(); mon.RetryOpen(); };
             msg = new MessageWindow(delegate { devTimer.Stop(); devTimer.Start(); });
@@ -71,11 +71,11 @@ namespace GearBattery
             SystemEvents.DisplaySettingsChanged += delegate { ui.Post(delegate { shownState = (LogoState)(-1); UpdateUi(); }, null); };
             mon.Changed = delegate { ui.Post(delegate { UpdateUi(); }, null); };
 
-            if (demo)   // estados falsos para ver o desenho (sem tocar nos dispositivos)
+            if (demo)   // fake states to review the design (without touching the devices)
             {
                 mon.Logitech.State = DevState.Ok; mon.Logitech.Level = 62;
                 mon.Headset.State = DevState.Ok; mon.Headset.Level = 41; mon.Headset.Charging = true;
-                if (low) { mon.Logitech.Level = 9; mon.Headset.Charging = false; mon.Headset.Level = 41; }   // --low: rato quase sem bateria
+                if (low) { mon.Logitech.Level = 9; mon.Headset.Charging = false; mon.Headset.Level = 41; }   // --low: mouse almost out of battery
             }
             UpdateUi();
             remindLater.Tick += delegate { TryRemind(); };
@@ -90,8 +90,8 @@ namespace GearBattery
 #if DEVTOOLS
             if (UiTestOut != null) { ui.Post(delegate { RunUiTest(); }, null); return; }
 #endif
-            if (openNow) { Popup.StayOpen = true; ui.Post(delegate { TogglePopup(); }, null); }   // --open: abre o popup logo (para rever o desenho)
-            if (MenuNow) ui.Post(delegate   // --menu: abre o menu do botão direito (para rever o desenho)
+            if (openNow) { Popup.StayOpen = true; ui.Post(delegate { TogglePopup(); }, null); }   // --open: open the popup right away (to review the design)
+            if (MenuNow) ui.Post(delegate   // --menu: open the right-click menu (to review the design)
             {
                 var wa = Screen.PrimaryScreen.WorkingArea;
                 menu.Show(new Point(wa.Right - 40, wa.Bottom - 4), ToolStripDropDownDirection.AboveLeft);
@@ -99,11 +99,11 @@ namespace GearBattery
             if (SettingsNow) ui.Post(delegate
             {
                 OpenSettings();
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "--end") >= 0) SettingsWindow.Current.ScrollTo(int.MaxValue);   // --end: mostra o fundo da página
-            }, null);   // --settings: abre as definições
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "--end") >= 0) SettingsWindow.Current.ScrollTo(int.MaxValue);   // --end: show the bottom of the page
+            }, null);   // --settings: open the settings
         }
 
-        // pelo atalho: abre junto à área de notificação do ecrã principal (o rato pode estar noutro sítio)
+        // from the hotkey: open next to the notification area of the primary screen (the mouse may be elsewhere)
         internal void TogglePopupFromKeyboard()
         {
             if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
@@ -116,10 +116,10 @@ namespace GearBattery
         void TogglePopup()
         {
             if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
-            if ((DateTime.Now - Popup.LastClosed).TotalMilliseconds < 250) return;   // o clique que o fechou
+            if ((DateTime.Now - Popup.LastClosed).TotalMilliseconds < 250) return;   // the click that closed it
             popup = Popup.Open(mon, Cursor.Position);
             popup.FormClosed += delegate { popup = null; ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
-            ThreadPool.QueueUserWorkItem(delegate { mon.QueryAll(); });   // leitura fresca ao abrir
+            ThreadPool.QueueUserWorkItem(delegate { mon.QueryAll(); });   // fresh reading on open
         }
 
         void UpdateUi()
@@ -127,7 +127,7 @@ namespace GearBattery
             LogoState st = Risk.Any(mon.Devices) ? LogoState.Risk : LogoState.Normal;
             bool light = Theme.ReadLight("SystemUsesLightTheme");
             int size = SystemInformation.SmallIconSize.Width;
-            if (st != shownState || light != shownLight || size != shownSize)   // só redesenha quando muda
+            if (st != shownState || light != shownLight || size != shownSize)   // only redraw when something changed
             {
                 using (var bmp = Logo.Render(size, st, light))
                 {
@@ -140,13 +140,13 @@ namespace GearBattery
             tray.Text = Tooltip();
             TryRemind();
             if (popup != null && !popup.IsDisposed) popup.Refresh2();
-            else Native.TrimMemory();   // devolve ao Windows a memória que já não é precisa
+            else Native.TrimMemory();   // give memory that is no longer needed back to Windows
         }
 
-        // lembrete para carregar: uma vez por descarga, nunca com um jogo à frente (volta a ver a cada minuto)
+        // charge reminder: once per discharge, never with a game in the foreground (rechecked every minute)
         void TryRemind()
         {
-            if (!tray.Visible) return;   // o Windows só aceita o aviso depois de o ícone estar na barra
+            if (!tray.Visible) return;   // Windows only accepts the notification once the icon is in the tray
             bool gaming = Reminder.Pending(mon.Devices) && Notify.Gaming();
             foreach (var d in Reminder.Due(mon.Devices, gaming))
             {
@@ -170,7 +170,7 @@ namespace GearBattery
             foreach (var d in mon.Devices)
                 if (Prefs.Visible(d)) sb.Append("\n" + Prefs.DisplayName(d) + " " + d.Level + "%");
             string s = sb.ToString();
-            return s.Length > 63 ? s.Substring(0, 63) : s;   // limite do NotifyIcon
+            return s.Length > 63 ? s.Substring(0, 63) : s;   // NotifyIcon limit
         }
 
         ContextMenuStrip BuildMenu()
@@ -216,7 +216,7 @@ namespace GearBattery
             });
         }
 
-        // o tema mudou (no Windows ou nas definições): refaz o menu, o ícone e o popup
+        // the theme changed (in Windows or in the settings): rebuild the menu, the icon and the popup
         void ApplyTheme()
         {
             shownState = (LogoState)(-1);
@@ -236,7 +236,7 @@ namespace GearBattery
             }
         }
 
-        // uma vez: a v1 (BatteryTray) arrancava com o Windows; passa a arrancar o GearBattery no lugar dela
+        // one-time: v1 (BatteryTray) started with Windows; start GearBattery in its place instead
         static void MigrateAutostart()
         {
             try
@@ -281,14 +281,14 @@ namespace GearBattery
 #if DEVTOOLS
             if (args.Length > 1 && args[0] == "--readme") { ReadmeShots.Write(args[1]); return; }
 #endif
-            if (args.Length > 1 && args[0] == "--icons") { Logo.WriteSheet(args[1]); return; }        // ícones da tray em PNG
-            if (args.Length > 2 && args[0] == "--import")   // --import <chave> <imagem>: o mesmo que o menu "Device pictures"
+            if (args.Length > 1 && args[0] == "--icons") { Logo.WriteSheet(args[1]); return; }        // tray icons as PNG
+            if (args.Length > 2 && args[0] == "--import")   // --import <key> <image>: same as the "Device pictures" menu
             { string err = DeviceImages.Import(args[1], args[2]); if (err != null) Console.Error.WriteLine(err); return; }
-            if (args.Length > 1 && args[0] == "--preview") { Preview.Popups(args[1]); return; }      // popups em PNG
+            if (args.Length > 1 && args[0] == "--preview") { Preview.Popups(args[1]); return; }      // popups as PNG
 #if DEVTOOLS
-            if (args.Length > 1 && args[0] == "--langcheck") { Environment.ExitCode = LangCheck.Run(args[1]); return; }   // todas as línguas
+            if (args.Length > 1 && args[0] == "--langcheck") { Environment.ExitCode = LangCheck.Run(args[1]); return; }   // all languages
 #endif
-            if (args.Length > 1 && args[0] == "--check")   // diagnóstico: escreve o estado num ficheiro
+            if (args.Length > 1 && args[0] == "--check")   // diagnostics: write the state to a file
             {
                 var m = new Monitor(); m.History.ReadOnly = true; m.Start();
                 Thread.Sleep(3500);
@@ -309,7 +309,7 @@ namespace GearBattery
                 catch { try { Native.SetProcessDPIAware(); } catch { } }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                // Erros na thread da UI: regista e continua (sem diálogo); noutras threads: regista antes de fechar.
+                // Errors on the UI thread: log and continue (no dialog); on other threads: log before closing.
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException += (s, e) => Log("UI error: " + e.Exception);
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("fatal error: " + e.ExceptionObject);
@@ -321,7 +321,7 @@ namespace GearBattery
             }
         }
 
-        // Registo mínimo em %LOCALAPPDATA%\GearBattery\log.txt (só arranque, saída e erros; corta a 64 KB).
+        // Minimal log in %LOCALAPPDATA%\GearBattery\log.txt (startup, exit and errors only; truncated at 64 KB).
         public static void Log(string msg)
         {
             try
@@ -336,7 +336,7 @@ namespace GearBattery
         }
     }
 
-    // ------------------------------------------------------------------ Pré-visualização (para rever o desenho)
+    // ------------------------------------------------------------------ Preview (to review the design)
     static class Preview
     {
         static Device D(string key, string model, DeviceKind k, int lvl, bool chg, bool full)
@@ -344,7 +344,7 @@ namespace GearBattery
             return new Device { Key = key, Model = model, Kind = k, State = DevState.Ok, Level = lvl, Charging = chg, Full = full };
         }
 
-        // todos os estados do popup, para rever o UI/UX de uma vez
+        // all popup states, to review the UI/UX at once
         public static void Popups(string dir)
         {
             Func<Device, string> est = delegate (Device d)
@@ -352,7 +352,7 @@ namespace GearBattery
                 if (d.Key == "learn") return null;
                 return d.Charging ? string.Format(Strings.FullIn, History.Fmt(1.17)) : string.Format(Strings.Left, History.Fmt(d.Level < 15 ? 0.66 : 14));
             };
-            // o equipamento sem fios mais usado pelos profissionais de CS2 e VALORANT (prosettings.net, dezembro de 2026)
+            // the wireless gear most used by CS2 and VALORANT pros (prosettings.net, December 2026)
             var scen = new Dictionary<string, List<Device>>
             {
                 { "1_normal", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h1", "PRO X 2 LIGHTSPEED", DeviceKind.Headset, 41, true, false) } },
@@ -374,7 +374,7 @@ namespace GearBattery
         static void Save(string dir, string name, float k, Theme th, List<Row> rows)
         {
             int w = (int)(Popup.W * k), h = (int)(Popup.HeightDip(rows.Count) * k);
-            using (var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format24bppRgb))   // texto ClearType precisa de fundo opaco
+            using (var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format24bppRgb))   // ClearType text needs an opaque background
             using (var g = Graphics.FromImage(bmp))
             {
                 Popup.Draw(g, k, th, rows, w);

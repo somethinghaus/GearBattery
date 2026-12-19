@@ -1,5 +1,5 @@
-// Leitor mínimo de traçados SVG (M L H V Q T C S Z, absolutos e relativos) para GraphicsPath.
-// Chega para os ícones Material Symbols; sem dependências.
+// Minimal SVG path reader (M L H V Q T C S Z, absolute and relative) for GraphicsPath.
+// Enough for the Material Symbols icons; no dependencies.
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -9,7 +9,7 @@ namespace GearBattery
 {
     static class SvgPath
     {
-        // viewBox (vx, vy, vw, vh) mapeado para um quadrado de lado size
+        // viewBox (vx, vy, vw, vh) mapped to a square of side size
         public static GraphicsPath Parse(string d, float vx, float vy, float vw, float size)
         {
             var p = new GraphicsPath(FillMode.Winding);
@@ -52,7 +52,7 @@ namespace GearBattery
                 {
                     case 'M':
                         cur = new PointF(o.X + num(), o.Y + num()); start = cur; p.StartFigure();
-                        cmd = rel ? 'l' : 'L';   // pares seguintes são linhas
+                        cmd = rel ? 'l' : 'L';   // subsequent pairs are lines
                         break;
                     case 'L': { var n = new PointF(o.X + num(), o.Y + num()); p.AddLine(T(cur), T(n)); cur = n; break; }
                     case 'H': { var n = new PointF((rel ? cur.X : 0) + num(), cur.Y); p.AddLine(T(cur), T(n)); cur = n; break; }

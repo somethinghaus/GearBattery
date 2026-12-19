@@ -1,5 +1,5 @@
-// Pacote de línguas: cada língua é um ficheiro de texto lang\<código>.txt ("Chave = Texto"), embutido no .exe.
-// Para testar uma tradução sem compilar: pôr o ficheiro em %LOCALAPPDATA%\GearBattery\lang\.
+// Language pack: each language is a text file lang\<code>.txt ("Key = Text"), embedded in the .exe.
+// To test a translation without compiling: put the file in %LOCALAPPDATA%\GearBattery\lang\.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -25,7 +25,7 @@ namespace GearBattery
         public static Dictionary<string, string> English() { return new Dictionary<string, string>(english); }
         public static HashSet<string> Keys() { return new HashSet<string>(english.Keys); }
 
-        // línguas embutidas, por ordem do código
+        // embedded languages, in code order
         public static List<string> Codes()
         {
             var list = new List<string>();
@@ -55,7 +55,7 @@ namespace GearBattery
             return Parse(text);
         }
 
-        // os mesmos {0}, {1}… (uma tradução com {2} a mais rebentava o string.Format)
+        // the same {0}, {1}… (a translation with an extra {2} made string.Format throw)
         public static bool SamePlaceholders(string english, string other)
         {
             if (other == null) return false;
@@ -87,14 +87,14 @@ namespace GearBattery
             return d;
         }
 
-        // nome da língua na própria língua (para a lista nas definições)
+        // language name in its own language (for the list in the settings)
         public static string NativeName(string code)
         {
             string n;
             return Read(code).TryGetValue("LanguageName", out n) ? n : code;
         }
 
-        // língua do Windows -> ficheiro mais próximo
+        // Windows language -> closest file
         public static string FromCulture(string culture)
         {
             var codes = Codes();
@@ -112,7 +112,7 @@ namespace GearBattery
             return codes.Contains(lang) ? lang : "en-US";
         }
 
-        // "" = a língua do Windows
+        // "" = the Windows language
         public static void Apply(string code)
         {
             if (string.IsNullOrEmpty(code)) code = FromCulture(CultureInfo.CurrentUICulture.Name);

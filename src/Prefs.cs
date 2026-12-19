@@ -1,4 +1,4 @@
-// Definições do utilizador: gerais e por dispositivo. Ficam em HKCU\Software\GearBattery; nada sai do PC.
+// User settings: general and per device. Stored in HKCU\Software\GearBattery; nothing leaves the PC.
 using System;
 using System.Collections.Generic;
 using Microsoft.Win32;
@@ -9,9 +9,9 @@ namespace GearBattery
 
     class DevicePrefs
     {
-        public string Name = "";     // vazio = nome do modelo
+        public string Name = "";     // empty = model name
         public bool Hidden;
-        public int Threshold;        // 0 = o alerta geral
+        public int Threshold;        // 0 = the general alert
     }
 
     static class Prefs
@@ -19,8 +19,8 @@ namespace GearBattery
         const string Key = @"Software\GearBattery", DevKey = @"Software\GearBattery\Devices";
         public static ThemeMode Theme = ThemeMode.System;
         public static bool ShowTimes = true, NotifyFull = true;
-        public static string Language = "";   // "" = a língua do Windows
-        public static System.Windows.Forms.Keys Hotkey = System.Windows.Forms.Keys.None;   // atalho; desligado por defeito
+        public static string Language = "";   // "" = the Windows language
+        public static System.Windows.Forms.Keys Hotkey = System.Windows.Forms.Keys.None;   // hotkey; off by default
         static readonly Dictionary<string, DevicePrefs> devices = new Dictionary<string, DevicePrefs>();
 
         public static DevicePrefs Device(string key)
@@ -100,7 +100,7 @@ namespace GearBattery
             catch { }
         }
 
-        // volta tudo ao início (o arranque com o Windows fica como está; as fotos próprias são apagadas à parte)
+        // reset everything (startup with Windows is left as is; the user's own photos are deleted separately)
         public static void ResetAll()
         {
             ResetForTest();

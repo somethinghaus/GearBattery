@@ -1,6 +1,6 @@
-#if DEVTOOLS   // só nas versões de desenvolvimento (build.cmd dev); o exe publicado não as tem
-// --langcheck <pasta>: para cada língua, abre as definições e o popup e verifica que nenhum texto
-// fica cortado, por cima de outro ou sem espaço; grava imagens para rever. Escreve PASS/FAIL por linha.
+#if DEVTOOLS   // dev builds only (build.cmd dev); the published exe does not have them
+// --langcheck <folder>: for each language, opens the settings and the popup and checks that no text
+// is clipped, overlaps another or lacks space; saves images for review. Writes PASS/FAIL per line.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -44,7 +44,7 @@ namespace GearBattery
                     {
                         var l = c as Label;
                         if (l == null) continue;
-                        // a altura que o próprio Label precisa com esta largura (o mesmo cálculo que usa para se desenhar)
+                        // the height the Label itself needs at this width (the same calculation it uses to draw itself)
                         Size need = l.GetPreferredSize(new Size(l.Width, 0));
                         bool inside = l.Left >= 0 && l.Right <= t.Width && l.Top >= 0 && l.Bottom <= t.Height && need.Height <= l.Height + 1 && need.Width <= l.Width + 1;
                         bool clear = right == null || l.Right <= right.Left - 4;
@@ -57,7 +57,7 @@ namespace GearBattery
                 w.Close();
                 Application.DoEvents();
 
-                // textos de uma linha que não podem ser longos demais
+                // single-line texts that must not be too long
                 string title = string.Format(Strings.ReminderTitle, "PRO X SUPERLIGHT 2", 9);
                 if (title.Length > 63) { fails++; log.Add("FAIL " + code + " notification title too long"); }
                 if (Strings.ReminderText.Length > 200 || Strings.FullText.Length > 200) { fails++; log.Add("FAIL " + code + " notification text too long"); }
@@ -74,7 +74,7 @@ namespace GearBattery
             return fails;
         }
 
-        // a página inteira (com a parte fora do ecrã) numa só imagem
+        // the whole page (including the off-screen part) in a single image
         static void Shot(SettingsWindow w, string file)
         {
             var body = w.Controls[0];

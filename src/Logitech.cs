@@ -1,5 +1,5 @@
-// Logitech (HID++ 2.0): bateria do rato pelo recetor LIGHTSPEED ou pelo cabo.
-// Só pergunta a bateria; não muda nenhuma definição do rato. Convive com o LG HUB (software ID próprio).
+// Logitech (HID++ 2.0): mouse battery via the LIGHTSPEED receiver or the cable.
+// Only asks for the battery; changes no mouse setting. Coexists with LG HUB (own software ID).
 using System;
 using System.Threading;
 
@@ -8,7 +8,7 @@ namespace GearBattery
     class LogitechReader
     {
         const ushort Vid = 0x046D, Receiver = 0xC54D, Page = 0xFF00, LongUsage = 0x0002;
-        // recetores conhecidos: o cabo é qualquer outro aparelho Logitech com a coleção HID++ longa
+        // known receivers: the cable is any other Logitech device with the long HID++ collection
         static readonly ushort[] Receivers = { 0xC52B, 0xC52F, 0xC532, 0xC534, 0xC539, 0xC53A, 0xC53F, 0xC541, 0xC545, 0xC547, 0xC548, 0xC54D };
         static readonly ushort[] Features = { 0x1004, 0x1000, 0x1001 };
 
@@ -17,11 +17,11 @@ namespace GearBattery
         readonly Action<Device, Action> log;
         readonly object gate = new object();
         HidLink rx, wired;
-        bool wiredNoBattery;           // o aparelho do cabo não tem bateria (não é o rato): continua pelo recetor
+        bool wiredNoBattery;           // the cable device has no battery (it is not the mouse): carry on via the receiver
 
-        byte devIndex = 0x01;          // 0x01 pelo recetor, 0xFF pelo cabo
+        byte devIndex = 0x01;          // 0x01 via the receiver, 0xFF via the cable
         byte battIndex; ushort battFeature;
-        int probe = -1;                // índice em Features durante a descoberta; -1 = parada
+        int probe = -1;                // index into Features during discovery; -1 = stopped
         readonly byte[] found = new byte[3];
         DateTime asked = DateTime.MinValue, answered = DateTime.MinValue;
 
@@ -64,7 +64,7 @@ namespace GearBattery
             Query();
         }
 
-        // pede a bateria; se ainda não sabe onde está a feature, começa pela descoberta
+        // requests the battery; if it does not yet know where the feature is, starts with discovery
         public void Query()
         {
             HidLink l = Link;
@@ -73,7 +73,7 @@ namespace GearBattery
             if (req != null) l.Send(req);
         }
 
-        // o próximo pedido; null enquanto uma descoberta ainda espera resposta (recomeçá-la trocava as respostas)
+        // the next request; null while a discovery is still waiting for a response (restarting it would mix up the responses)
         internal byte[] NextQuery()
         {
             lock (gate)
@@ -99,7 +99,7 @@ namespace GearBattery
 
         byte[] GetFeature(ushort id) { return Hidpp.Request(devIndex, 0x00, 0, (byte)(id >> 8), (byte)id); }
 
-        // sem resposta em 2 s: o rato está desligado ou fora de alcance
+        // no response in 2 s: the mouse is off or out of range
         public void CheckTimeout()
         {
             bool late, silentWired = false;
@@ -108,7 +108,7 @@ namespace GearBattery
                 late = asked > answered && (DateTime.Now - asked).TotalSeconds >= 2;
                 if (late && devIndex == 0xFF && battIndex == 0)
                 {
-                    // o aparelho Logitech do cabo não responde a HID++ 2.0 (recetor desconhecido, HID++ 1.0): usa o recetor
+                    // the Logitech cable device does not answer HID++ 2.0 (unknown receiver, HID++ 1.0): use the receiver
                     wiredNoBattery = true; devIndex = 0x01; probe = -1; found[0] = found[1] = found[2] = 0;
                     silentWired = true;
                 }
@@ -144,7 +144,7 @@ namespace GearBattery
                 if (r[1] != devIndex) return null;
                 if (Hidpp.IsError(r))
                 {
-                    if ((r[4] & 0x0F) != Hidpp.SwId) return null;   // 0x8F e 0xFF: [3] feature, [4] função|swId, [5] código; de outra app, ignora
+                    if ((r[4] & 0x0F) != Hidpp.SwId) return null;   // 0x8F and 0xFF: [3] feature, [4] function|swId, [5] code; from another app, ignore
                     answered = DateTime.Now;
                     if (probe >= 0 && r[2] == 0xFF) next = Advance(0);
                     else { battIndex = 0; probe = -1; Unlocked(DevState.Off); return null; }
@@ -164,7 +164,7 @@ namespace GearBattery
                         b = new Hidpp.Battery { Level = Hidpp.VoltageToPercent(mv), Charging = (r[6] & 0x80) != 0 };
                     }
                     else b = battFeature == 0x1004 ? Hidpp.Parse1004Status(r) : Hidpp.Parse1000Status(r);
-                    if (b.Level <= 0 && !b.Charging && !b.Full) return null;   // leitura vazia (a acordar)
+                    if (b.Level <= 0 && !b.Charging && !b.Full) return null;   // empty reading (waking up)
                     log(dev, delegate { dev.Accept(b.Level, b.Charging, b.Full); });
                     Unlocked(DevState.Ok);
                     return null;
@@ -174,7 +174,7 @@ namespace GearBattery
             return next;
         }
 
-        // regista o índice encontrado para Features[probe] e devolve o próximo pedido (ou o da bateria)
+        // records the index found for Features[probe] and returns the next request (or the battery one)
         byte[] Advance(byte index)
         {
             found[probe] = index;
@@ -185,7 +185,7 @@ namespace GearBattery
             battIndex = PickBatteryFeature(found[0], found[1], found[2]);
             if (battIndex == 0 && devIndex == 0xFF)
             {
-                // pelo cabo está outro aparelho Logitech sem bateria (teclado, recetor desconhecido): volta ao recetor
+                // the cable has another Logitech device without a battery (keyboard, unknown receiver): go back to the receiver
                 wiredNoBattery = true; devIndex = 0x01;
                 if (rx == null || !rx.Connected) { Unlocked(DevState.NoReceiver); return null; }
                 probe = 0; found[0] = found[1] = found[2] = 0;
@@ -197,7 +197,7 @@ namespace GearBattery
             return Hidpp.Request(devIndex, battIndex, (byte)(battFeature == 0x1004 ? 1 : 0));
         }
 
-        // chamado com o lock: o estado muda (e avisa) só depois de largar o lock
+        // called with the lock held: the state changes (and notifies) only after the lock is released
         DevState? pending;
         void Unlocked(DevState s) { pending = s; }
 

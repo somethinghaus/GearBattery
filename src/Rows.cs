@@ -1,4 +1,4 @@
-// Regra de risco e linhas do popup: lógica pura, sem desenho.
+// Risk rule and popup rows: pure logic, no drawing.
 using System;
 using System.Collections.Generic;
 using Microsoft.Win32;
@@ -10,7 +10,7 @@ namespace GearBattery
     static class Risk
     {
         public static readonly int[] Choices = { 5, 10, 15, 20, 25 };
-        public static int Threshold = 15;   // em risco abaixo deste % (escolhido no menu da tray)
+        public static int Threshold = 15;   // at risk below this % (chosen in the tray menu)
 
         const string Key = @"Software\GearBattery", Value = "LowBattery";
 

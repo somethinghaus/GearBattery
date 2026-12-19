@@ -1,7 +1,7 @@
 @echo off
-rem Compila o GearBattery.exe com o compilador C# que vem com o Windows (.NET Framework 4).
-rem As línguas (lang\*.txt) ficam embutidas no .exe.
-rem "build.cmd dev" junta as ferramentas de teste (--uitest, --langcheck); o exe publicado não as leva.
+rem Builds GearBattery.exe with the C# compiler that ships with Windows (.NET Framework 4).
+rem The languages (lang\*.txt) are embedded in the .exe.
+rem "build.cmd dev" adds the test tools (--uitest, --langcheck); the published exe does not include them.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 set RES=

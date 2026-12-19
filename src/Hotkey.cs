@@ -1,6 +1,6 @@
-// Atalho de teclado para abrir o popup (desligado por defeito).
-// Usa RegisterHotKey: o Windows avisa a app só quando essa combinação é premida. Não lê o teclado,
-// não instala hooks e não toca em nenhum jogo, por isso é seguro com VAC, FACEIT, Vanguard, EAC e BattlEye.
+// Keyboard shortcut to open the popup (off by default).
+// Uses RegisterHotKey: Windows notifies the app only when that combination is pressed. It does not read the keyboard,
+// installs no hooks and does not touch any game, so it is safe with VAC, FACEIT, Vanguard, EAC and BattlEye.
 using System;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -21,7 +21,7 @@ namespace GearBattery
                 || k == Keys.LShiftKey || k == Keys.RShiftKey || k == Keys.LMenu || k == Keys.RMenu;
         }
 
-        // aceita só combinações que não apanham teclas que as pessoas usam a escrever ou no sistema
+        // accept only combinations that do not capture keys people use for typing or for the system
         public static bool Valid(Keys keys)
         {
             Keys k = keys & Keys.KeyCode, m = keys & Keys.Modifiers;
@@ -32,7 +32,7 @@ namespace GearBattery
             bool fkey = k >= Keys.F1 && k <= Keys.F12;
             if (fkey) return ctrl || alt || shift;
             int n = (ctrl ? 1 : 0) + (alt ? 1 : 0) + (shift ? 1 : 0);
-            return n >= 2 && (ctrl || alt);   // Ctrl+Alt, Ctrl+Shift ou Alt+Shift com uma tecla
+            return n >= 2 && (ctrl || alt);   // Ctrl+Alt, Ctrl+Shift or Alt+Shift plus a key
         }
 
         public static string Text(Keys keys)
@@ -43,7 +43,7 @@ namespace GearBattery
             return Mods(m) + KeyName(k);
         }
 
-        // texto enquanto se grava: só os modificadores premidos
+        // text while recording: only the modifiers pressed
         public static string Partial(Keys m)
         {
             return Mods(m) + "…";
@@ -78,7 +78,7 @@ namespace GearBattery
 
         public static int Modifiers(Keys keys)
         {
-            int r = 0x4000;   // MOD_NOREPEAT: manter a tecla carregada não repete
+            int r = 0x4000;   // MOD_NOREPEAT: holding the key down does not repeat
             if ((keys & Keys.Alt) != 0) r |= 0x1;
             if ((keys & Keys.Control) != 0) r |= 0x2;
             if ((keys & Keys.Shift) != 0) r |= 0x4;

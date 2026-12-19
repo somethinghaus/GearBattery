@@ -1,5 +1,5 @@
-// Janela de definições ao estilo das Definições do Windows 11: uma página, as mudanças aplicam-se logo.
-// Só existe enquanto está aberta (fecha e liberta tudo), para a app continuar leve.
+// Settings window in the style of the Windows 11 Settings: one page, changes apply immediately.
+// It only exists while open (closes and frees everything), to keep the app light.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace GearBattery
 {
-    // ligações da janela à app (para não depender da classe App inteira)
+    // hooks from the window into the app (to avoid depending on the whole App class)
     class SettingsHost
     {
         public Func<IEnumerable<Device>> Devices;
@@ -32,7 +32,7 @@ namespace GearBattery
         float k = 1f;
         Panel body;
         int y;
-        internal readonly Dictionary<string, Control> Named = new Dictionary<string, Control>();   // para os testes de interface
+        internal readonly Dictionary<string, Control> Named = new Dictionary<string, Control>();   // for the UI tests
         internal readonly List<Tile> Tiles = new List<Tile>();
 
         public static void Show(SettingsHost host)
@@ -66,9 +66,9 @@ namespace GearBattery
             th = Theme.Current();
             BackColor = th.Bg;
             int dark = th.Dark ? 1 : 0;
-            Native.DwmSetWindowAttribute(Handle, 20, ref dark, 4);   // barra de título escura ou clara
+            Native.DwmSetWindowAttribute(Handle, 20, ref dark, 4);   // dark or light title bar
             int cap = th.Bg.R | (th.Bg.G << 8) | (th.Bg.B << 16);
-            Native.DwmSetWindowAttribute(Handle, 35, ref cap, 4);    // barra de título da cor da página
+            Native.DwmSetWindowAttribute(Handle, 35, ref cap, 4);    // title bar in the page color
 
             SuspendLayout();
             var oldBody = body;
@@ -78,7 +78,7 @@ namespace GearBattery
             Tiles.Clear();
             body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = th.Bg };
             Controls.Add(body);
-            if (th.Dark) SetWindowTheme(body.Handle, "DarkMode_Explorer", null);   // barras de deslocamento escuras
+            if (th.Dark) SetWindowTheme(body.Handle, "DarkMode_Explorer", null);   // dark scroll bars
             y = Px(20);
 
             Title(Strings.SettingsTitle);
@@ -139,7 +139,7 @@ namespace GearBattery
             };
             Tile(Strings.Reset, Strings.ResetSub, reset, "reset");
             y += Px(24);
-            body.Controls.Add(new Panel { Bounds = new Rectangle(0, y, 1, 1), BackColor = th.Bg });   // margem no fundo
+            body.Controls.Add(new Panel { Bounds = new Rectangle(0, y, 1, 1), BackColor = th.Bg });   // bottom margin
 
             Rectangle wa = Screen.FromPoint(Cursor.Position).WorkingArea;
             int h = Math.Min(Px(760), wa.Height - Px(48));
@@ -149,7 +149,7 @@ namespace GearBattery
             ResumeLayout();
         }
 
-        // muda o tema ou repõe as definições: refaz a página no mesmo sítio
+        // theme change or settings reset: rebuild the page in place
         void Rebuild()
         {
             int scroll = -body.AutoScrollPosition.Y;
@@ -185,10 +185,10 @@ namespace GearBattery
             return new Label { Text = s, Font = f, ForeColor = c, BackColor = back, AutoSize = true, UseMnemonic = false };
         }
 
-        // uma linha: texto à esquerda (com explicação opcional), controlo à direita
+        // one row: text on the left (with optional explanation), control on the right
         Tile Tile(string title, string sub, Control right, string name)
         {
-            // o texto ocupa o que sobra do controlo da direita e quebra linha se for preciso (línguas longas)
+            // the text takes what is left of the right-hand control and wraps if needed (long languages)
             int avail = Inner - Px(16) - (right == null ? Px(16) : right.Width + Px(32));
             var lt = Text_(title, Fonts.Get(Px(14), false), th.Text, th.Card);
             lt.MaximumSize = new Size(avail, 0);
@@ -219,7 +219,7 @@ namespace GearBattery
         {
             var p = Prefs.Device(d.Key);
             y += Px(4);
-            // cabeçalho do dispositivo: foto ou ícone, nome e estado
+            // device header: photo or icon, name and status
             var head = new Tile(th, k) { Bounds = new Rectangle(Px(24), y, Inner, Px(72)) };
             var pic = new DevicePic(th, k, d) { Bounds = new Rectangle(Px(12), Px(12), Px(48), Px(48)) };
             head.Controls.Add(pic);
@@ -235,7 +235,7 @@ namespace GearBattery
             body.Controls.Add(head);
             y += head.Height + Px(3);
 
-            // nome
+            // name
             var box = new NameBox(th, k, p.Name, d.Model) { Width = Px(220) };
             box.Committed += delegate (string s)
             {
@@ -244,7 +244,7 @@ namespace GearBattery
             };
             Tile(Strings.DeviceName, Strings.DeviceNameSub, box, "name:" + d.Key);
 
-            // foto
+            // photo
             var choose = new FlatButton(th, k, Strings.ChooseShort);
             choose.Click += delegate { host.ChoosePicture(d); pic.Invalidate(); Rebuild(); };
             var def = new FlatButton(th, k, Strings.DefaultShort) { Enabled = DeviceImages.HasCustom(d.Key) };
@@ -254,7 +254,7 @@ namespace GearBattery
             pics.Controls.Add(choose); pics.Controls.Add(def);
             Tile(Strings.Picture, Strings.PictureSub, pics, null);
 
-            // alerta próprio
+            // own alert
             var opts = new List<string> { string.Format(Strings.SameAsGeneral, Risk.Threshold) };
             foreach (int v in Risk.Choices) opts.Add(string.Format(Strings.Below, v));
             int sel = p.Threshold == 0 ? 0 : Array.IndexOf(Risk.Choices, p.Threshold) + 1;
@@ -262,13 +262,13 @@ namespace GearBattery
             own.Chosen += delegate (int i) { p.Threshold = i == 0 ? 0 : Risk.Choices[i - 1]; Prefs.Save(); host.Changed(); };
             Tile(Strings.LowBatteryAlert, Strings.OwnAlertSub, own, "own:" + d.Key);
 
-            // mostrar
+            // show
             var show = new Toggle(th, k) { Checked = !p.Hidden };
             show.CheckedChanged += delegate { p.Hidden = !show.Checked; Prefs.Save(); host.Changed(); };
             Tile(Strings.ShowDevice, Strings.ShowDeviceSub, show, "show:" + d.Key);
         }
 
-        // a roda do rato desloca a página esteja o rato onde estiver dentro da janela
+        // the mouse wheel scrolls the page wherever the mouse is inside the window
         public bool PreFilterMessage(ref Message m)
         {
             if (m.Msg != 0x020A || IsDisposed || !Visible) return false;
@@ -288,14 +288,14 @@ namespace GearBattery
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             Application.RemoveMessageFilter(this);
-            Validate();   // grava o nome que estava a ser escrito
+            Validate();   // save the name being typed
             Current = null;
             base.OnFormClosed(e);
             BeginInvoke(new Action(delegate { Dispose(); DeviceImages.Release(); Native.TrimMemory(); }));
         }
     }
 
-    // ------------------------------------------------------------------ peças da janela
+    // ------------------------------------------------------------------ window parts
     class Tile : Panel
     {
         readonly Theme th; readonly float k;
@@ -384,7 +384,7 @@ namespace GearBattery
         }
     }
 
-    // botão com lista: mostra a escolha e abre um menu com o mesmo desenho do menu da tray
+    // button with a list: shows the choice and opens a menu styled like the tray menu
     class DropButton : FlatButton
     {
         readonly string[] options;
@@ -427,7 +427,7 @@ namespace GearBattery
         }
     }
 
-    // gravador de atalho: clicar, premir as teclas; Backspace desliga; Esc cancela
+    // hotkey recorder: click, press the keys; Backspace clears; Esc cancels
     class HotkeyBox : FlatButton
     {
         readonly SettingsHost host;
@@ -446,7 +446,7 @@ namespace GearBattery
         protected override bool IsInputKey(Keys keyData) { return recording || base.IsInputKey(keyData); }
         protected override bool ProcessDialogKey(Keys keyData) { if (recording) return false; return base.ProcessDialogKey(keyData); }
 
-        // aplica uma combinação (o mesmo que premir as teclas; usado também pelos testes)
+        // applies a combination (same as pressing the keys; also used by the tests)
         public void Press(Keys keys)
         {
             Keys code = keys & Keys.KeyCode;
@@ -483,7 +483,7 @@ namespace GearBattery
         }
     }
 
-    // caixa de texto com o desenho do Windows 11 (linha de baixo na cor da marca quando ativa)
+    // text box styled like Windows 11 (bottom line in the brand color when active)
     class NameBox : Panel
     {
         readonly Theme th; readonly float k;
@@ -534,7 +534,7 @@ namespace GearBattery
         }
     }
 
-    // foto do utilizador ou ícone do dispositivo, como no popup
+    // user photo or device icon, as in the popup
     class DevicePic : Control
     {
         readonly Theme th; readonly float k; readonly Device d;

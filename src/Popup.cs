@@ -1,5 +1,5 @@
-// Popup: abre por cima da barra ao clicar no ícone, mostra uma linha por dispositivo ligado e
-// fecha-se (e liberta-se) ao perder o foco, com Esc ou com novo clique no ícone.
+// Popup: opens above the taskbar when the icon is clicked, shows one row per connected device and
+// closes (and frees itself) on focus loss, on Esc or on another click on the icon.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -11,7 +11,7 @@ namespace GearBattery
 {
     class Popup : Form
     {
-        // medidas em DIPs (escaladas pelo DPI do ecrã)
+        // measurements in DIPs (scaled by the screen DPI)
         public const int W = 320, Pad = 16, Head = 36, RowH = 64, Gap = 8, EmptyH = 52;
 
         readonly Monitor mon;
@@ -23,8 +23,8 @@ namespace GearBattery
         int targetTop, startTop;
         public static DateTime LastClosed;
         public static bool StayOpen;
-        public static Action SettingsRequested;   // botão de definições no cabeçalho
-        bool gearHover;   // --open: não fecha ao perder o foco (só para rever o desenho)
+        public static Action SettingsRequested;   // settings button in the header
+        bool gearHover;   // --open: does not close on focus loss (only to review the design)
 
         Popup(Monitor m)
         {
@@ -43,7 +43,7 @@ namespace GearBattery
             get
             {
                 var cp = base.CreateParams;
-                cp.ExStyle |= 0x80;          // WS_EX_TOOLWINDOW: fora do Alt+Tab
+                cp.ExStyle |= 0x80;          // WS_EX_TOOLWINDOW: kept out of Alt+Tab
                 cp.ClassStyle |= 0x20000;    // CS_DROPSHADOW
                 return cp;
             }
@@ -79,7 +79,7 @@ namespace GearBattery
             Rectangle wa = scr.WorkingArea;
             int w = Px(W), h = Px(HeightDip(rows.Count)), m = Px(12);
             int x = Math.Max(wa.Left + m, Math.Min(anchor.X - w / 2, wa.Right - w - m));
-            bool top = wa.Top > scr.Bounds.Top;   // barra em cima
+            bool top = wa.Top > scr.Bounds.Top;   // taskbar at the top
             targetTop = top ? wa.Top + m : wa.Bottom - h - m;
             startTop = targetTop + (top ? -Px(10) : Px(10));
             SetBounds(x, startTop, w, h);
@@ -90,7 +90,7 @@ namespace GearBattery
             anim.Start();
         }
 
-        // entrada: sobe 10 px e aparece em 120 ms (ease-out)
+        // entrance: rises 10 px and fades in over 120 ms (ease-out)
         void Animate()
         {
             double t = Math.Min(1.0, (DateTime.Now - animStart).TotalMilliseconds / 120.0);
@@ -100,7 +100,7 @@ namespace GearBattery
             if (t >= 1) { anim.Stop(); Opacity = 1; }
         }
 
-        // dados mudaram com o popup aberto: refaz as linhas e o tamanho
+        // data changed while the popup is open: rebuild the rows and the size
         public void Refresh2()
         {
             rows = Rows.Build(mon.Devices, mon.History.Estimate);
@@ -122,7 +122,7 @@ namespace GearBattery
             Invalidate();
         }
 
-        // botão de definições: canto superior direito do cabeçalho
+        // settings button: top right corner of the header
         static RectangleF GearRect(float k, int width) { return new RectangleF(width - (Pad + 32) * k, (Pad + 2) * k, 32 * k, 32 * k); }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -167,7 +167,7 @@ namespace GearBattery
             DrawGear(e.Graphics, k, th, Width, gearHover);
         }
 
-        // ---------------------------------------------------------------- desenho (também usado na pré-visualização)
+        // ---------------------------------------------------------------- drawing (also used by the preview)
         public static void Draw(Graphics g, float k, Theme th, List<Row> rows, int width)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -175,7 +175,7 @@ namespace GearBattery
             g.Clear(th.Bg);
             Func<float, float> P = delegate (float d) { return d * k; };
 
-            // cabeçalho: símbolo + "Gear" "Battery"
+            // header: symbol + "Gear" "Battery"
             float hy = P(Pad);
             Logo.DrawSymbol(g, new RectangleF(P(Pad) - P(2), hy + P(4), P(28), P(28)), th.Text, th.Accent, LogoState.Normal);
             using (var f = Fonts.Latin(P(16), true))
@@ -215,20 +215,20 @@ namespace GearBattery
             using (var path = Round(r, P(8))) using (var b = new SolidBrush(th.Card)) g.FillPath(b, path);
             Color acc = row.Accent == Accent.Charging ? th.Accent : row.Accent == Accent.Risk ? th.Risk : th.Text;
 
-            // foto do utilizador (se existir) ou ícone desenhado, numa coluna de 44
+            // user photo (if any) or drawn icon, in a 44 column
             int ip = (int)P(44);
             Bitmap photo = DeviceImages.Get(row.Key, ip);
             if (photo != null) g.DrawImage(photo, (int)(r.X + P(8)), (int)(r.Y + (r.Height - ip) / 2f), ip, ip);
             else
             {
-                // sem foto: o ícone desenhado numa pastilha do tamanho das fotos, para as linhas alinharem
+                // no photo: the drawn icon on a tile the size of the photos, so the rows line up
                 var tile = new RectangleF(r.X + P(10), r.Y + (r.Height - P(40)) / 2f, P(40), P(40));
                 using (var tp = Round(tile, P(10))) using (var tb = new SolidBrush(th.Track)) g.FillPath(tb, tp);
                 DeviceGlyphs.Draw(g, row.Kind, th.Text, th.Track, Rectangle.Round(tile), P(24));
             }
 
             float tx = r.X + P(60);
-            // percentagem à direita
+            // percentage on the right
             string pct = row.Level + "%";
             int pw;
             using (var f = Fonts.Latin(P(20), true))
@@ -236,7 +236,7 @@ namespace GearBattery
                 pw = Txt.Width(g, pct, f);
                 Txt.Draw(g, pct, f, row.Accent == Accent.Normal ? th.Text : acc, th.Card, (int)(r.Right - P(12)) - pw, (int)(r.Y + P(9)));
             }
-            // nome e detalhe
+            // name and detail
             using (var f = Fonts.Get(P(14), true))
                 Txt.Draw(g, Txt.Fit(g, row.Model, f, (int)(r.Right - P(24) - pw - tx)), f, th.Text, th.Card, (int)tx, (int)(r.Y + P(10)));
             float dx = tx;
@@ -248,7 +248,7 @@ namespace GearBattery
             using (var f = Fonts.Get(P(12), false))
                 Txt.Draw(g, Txt.Fit(g, row.Detail, f, (int)(r.Right - P(12) - dx)), f, row.Accent == Accent.Normal ? th.Text2 : acc, th.Card, (int)dx, (int)(r.Y + P(31)));
 
-            // barra de nível
+            // level bar
             var bar = new RectangleF(tx, r.Bottom - P(12), r.Right - P(12) - tx, P(4));
             using (var path = Round(bar, P(2))) using (var b = new SolidBrush(th.Track)) g.FillPath(b, path);
             float fw = bar.Width * Math.Max(0, Math.Min(100, row.Level)) / 100f;
@@ -286,13 +286,13 @@ namespace GearBattery
         }
     }
 
-    // texto com o motor do Windows (GDI/ClearType): mais nítido do que o GDI+ em letra pequena a 100 %
+    // text with the Windows engine (GDI/ClearType): sharper than GDI+ for small text at 100 %
     static class Txt
     {
         const TextFormatFlags F = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-        // com a cor do fundo: o ClearType mistura com ela e não com preto (no tema claro o texto ficava carregado)
+        // with the background color: ClearType blends with it instead of black (in the light theme the text looked too heavy)
         public static void Draw(Graphics g, string s, Font f, Color c, Color back, int x, int y) { TextRenderer.DrawText(g, s, f, new Point(x, y), c, back, F); }
-        // corta com "…" até caber em max píxeis
+        // truncates with "…" until it fits in max pixels
         public static string Fit(Graphics g, string s, Font f, int max)
         {
             if (string.IsNullOrEmpty(s) || Width(g, s, f) <= max) return s;
@@ -307,10 +307,10 @@ namespace GearBattery
         public static int Height(Graphics g, Font f) { return TextRenderer.MeasureText(g, "Ag", f, new Size(int.MaxValue, int.MaxValue), F).Height; }
     }
 
-    // Segoe UI Variable quando existe (Windows 11), Segoe UI noutro caso
+    // Segoe UI Variable when available (Windows 11), Segoe UI otherwise
     static class Fonts
     {
-        // japonês, coreano e chinês: a letra do Windows para essa escrita (a de recurso fica mais alta e desalinhada)
+        // Japanese, Korean and Chinese: the Windows font for that script (the fallback font comes out taller and misaligned)
         public static string[] Cjk(bool semibold)
         {
             switch (Lang.Active)
@@ -323,9 +323,9 @@ namespace GearBattery
             return new string[0];
         }
 
-        // texto da interface (na letra da língua ativa)
+        // UI text (in the font of the active language)
         public static Font Get(float px, bool semibold) { return Pick(px, semibold, true); }
-        // marca e números: sempre Segoe
+        // brand and numbers: always Segoe
         public static Font Latin(float px, bool semibold) { return Pick(px, semibold, false); }
 
         static Font Pick(float px, bool semibold, bool cjk)

@@ -1,6 +1,6 @@
-#if DEVTOOLS   // só nas versões de desenvolvimento (build.cmd dev); o exe publicado não as tem
-// --uitest <ficheiro>: corre a app em modo demo e testa a interação real das janelas
-// (abrir, segundo clique, Esc, clicar fora, desligar com o popup aberto, alerta, menu). Escreve PASS/FAIL por linha.
+#if DEVTOOLS   // dev builds only (build.cmd dev); the published exe does not have them
+// --uitest <file>: runs the app in demo mode and tests real window interaction
+// (open, second click, Esc, click outside, disconnect with the popup open, alert, menu). Writes PASS/FAIL per line.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -28,7 +28,7 @@ namespace GearBattery
             int oldThreshold = Risk.Threshold;
             string oldName = Prefs.Device("lg-sl2").Name; bool oldTimes = Prefs.ShowTimes; Keys oldHotkey = Prefs.Hotkey;
             var work = Screen.PrimaryScreen.WorkingArea;
-            var anchor = new Point(work.Right - 120, work.Bottom + 10);   // onde fica o ícone (na barra, em baixo à direita)
+            var anchor = new Point(work.Right - 120, work.Bottom + 10);   // where the icon sits (in the taskbar, bottom right)
             var other = new Form { ShowInTaskbar = false, Size = new Size(120, 80), StartPosition = FormStartPosition.Manual, Location = new Point(10, 10) };
             var steps = new List<Action>
             {
@@ -137,7 +137,7 @@ namespace GearBattery
                 delegate
                 {
                     if (Open) popup.Close();
-                    // a combinação premida a sério (teclas sintéticas), como o utilizador faria
+                    // the combination pressed for real (synthetic keys), as the user would
                     byte[] keys = { 0x11, 0x12, 0x7A };   // Ctrl, Alt, F11
                     foreach (var vk in keys) keybd_event(vk, 0, 0, UIntPtr.Zero);
                     for (int j = keys.Length - 1; j >= 0; j--) keybd_event(keys[j], 0, 2, UIntPtr.Zero);

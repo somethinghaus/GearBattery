@@ -1,5 +1,5 @@
-// HID++ 2.0 (Logitech): montar pedidos e ler respostas. Só código puro, sem acesso a dispositivos.
-// Mensagem longa: [0] 0x11, [1] índice do dispositivo, [2] índice da feature, [3] função<<4 | software ID, [4..19] dados.
+// HID++ 2.0 (Logitech): build requests and parse responses. Pure code only, no device access.
+// Long message: [0] 0x11, [1] device index, [2] feature index, [3] function<<4 | software ID, [4..19] data.
 using System;
 
 namespace GearBattery
@@ -7,7 +7,7 @@ namespace GearBattery
     static class Hidpp
     {
         public const byte Long = 0x11;
-        public const byte SwId = 0x0B;   // o LG HUB usa outros IDs: as respostas dele são ignoradas
+        public const byte SwId = 0x0B;   // LG HUB uses other IDs: its responses are ignored
 
         public struct Battery { public int Level; public bool Charging; public bool Full; }
 
@@ -25,25 +25,25 @@ namespace GearBattery
                 && (r[3] & 0x0F) == SwId && (r[3] >> 4) == func;
         }
 
-        // 0xFF: erro HID++ 2.0; 0x8F: erro HID++ 1.0 (ex.: rato desligado, o recetor não chega a ele)
+        // 0xFF: HID++ 2.0 error; 0x8F: HID++ 1.0 error (e.g. mouse off, the receiver cannot reach it)
         public static bool IsError(byte[] r)
         {
             return r != null && r.Length >= 4 && (r[2] == 0xFF || r[2] == 0x8F);
         }
 
-        // aviso espontâneo do dispositivo (software ID 0)
+        // unsolicited notification from the device (software ID 0)
         public static bool IsEvent(byte[] r, byte featIndex)
         {
             return r != null && r.Length >= 20 && r[0] == Long && r[2] == featIndex && (r[3] & 0x0F) == 0;
         }
 
-        // 0x1004 Unified Battery, get_status: [4] % de carga, [6] 0 descarga, 1-2 carrega, 3 cheio
+        // 0x1004 Unified Battery, get_status: [4] charge %, [6] 0 discharging, 1-2 charging, 3 full
         public static Battery Parse1004Status(byte[] r)
         {
             return FromStatus(r[4], r[6]);
         }
 
-        // 0x1000 Battery Level Status: [4] %, [6] 0 descarga, 1-2 carrega, 3 cheio
+        // 0x1000 Battery Level Status: [4] %, [6] 0 discharging, 1-2 charging, 3 full
         public static Battery Parse1000Status(byte[] r)
         {
             return FromStatus(r[4], r[6]);
@@ -57,7 +57,7 @@ namespace GearBattery
             return b;
         }
 
-        // 0x1001 Battery Voltage: curva habitual de uma célula LiPo
+        // 0x1001 Battery Voltage: typical LiPo cell curve
         static readonly int[] mv = { 4186, 4067, 3989, 3922, 3859, 3811, 3778, 3751, 3717, 3671, 3554, 3500 };
         static readonly int[] pc = { 100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 0 };
 

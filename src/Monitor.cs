@@ -1,6 +1,6 @@
-// GearBattery: base comum: Win32, ligação HID, histórico e o Monitor que junta os leitores de cada marca.
-// Fala diretamente com os receivers por HID; não precisa do AULA HUB nem do MCHOSE HUB.
-// Compilar (C# 5, .NET Framework 4.x que vem com o Windows): ver build.cmd
+// GearBattery: common base: Win32, HID connection, history and the Monitor that combines each brand's readers.
+// Talks to the receivers directly over HID; needs neither the AULA HUB nor the MCHOSE HUB.
+// Building (C# 5, the .NET Framework 4.x that ships with Windows): see build.cmd
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -81,11 +81,11 @@ namespace GearBattery
     }
 
     // ------------------------------------------------------------------ HID
-    // Uma ligação HID aberta em permanência: lê tudo o que o dispositivo envia (tempo real)
-    // e permite enviar pedidos. Volta a ligar sozinha quando o receiver é desligado e ligado.
+    // A permanently open HID connection: reads everything the device sends (real time)
+    // and allows sending requests. Reconnects by itself when the receiver is unplugged and plugged back in.
     class HidLink
     {
-        // o tamanho do relatório é o que o aparelho declara: só abrimos os que cabem no buffer de leitura
+        // the report size is what the device declares: we only open those that fit the read buffer
         internal const int MaxReport = 256;
         internal static bool UsableLength(int n) { return n > 0 && n <= MaxReport; }
 
@@ -98,11 +98,11 @@ namespace GearBattery
         public Action<byte[]> OnReport;
         public Action<bool> OnConnection;
         public volatile bool Connected;
-        public ushort[] ExcludePids;   // com pid 0: qualquer produto deste fabricante, menos estes
+        public ushort[] ExcludePids;   // with pid 0: any product from this vendor except these
 
         public HidLink(ushort vid, ushort pid, ushort usagePage) : this(vid, pid, usagePage, 0) { }
 
-        // usage 0 = qualquer; os recetores Logitech têm duas coleções na mesma página (curta 0x0001, longa 0x0002)
+        // usage 0 = any; Logitech receivers have two collections on the same page (short 0x0001, long 0x0002)
         public HidLink(ushort vid, ushort pid, ushort usagePage, ushort usage)
         {
             this.vid = vid; this.pid = pid; this.page = usagePage; this.usage = usage;
@@ -128,7 +128,7 @@ namespace GearBattery
                     var d = new Native.SP_DEVICE_INTERFACE_DATA(); d.cbSize = Marshal.SizeOf(d);
                     if (!Native.SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref d)) break;
                     int req; Native.SetupDiGetDeviceInterfaceDetailW(set, ref d, IntPtr.Zero, 0, out req, IntPtr.Zero);
-                    if (req < 8 || req > 4096) continue;   // aparelho retirado a meio da lista
+                    if (req < 8 || req > 4096) continue;   // device removed in the middle of the list
                     IntPtr buf = Marshal.AllocHGlobal(req);
                     try
                     {
@@ -184,7 +184,7 @@ namespace GearBattery
                                                   IntPtr.Zero, Native.OPEN_EXISTING, Native.FILE_FLAG_OVERLAPPED, IntPtr.Zero);
                         if (!h.IsInvalid) { handle = h; Connected = true; if (OnConnection != null) OnConnection(true); }
                     }
-                    // ligar um aparelho acorda já (WM_DEVICECHANGE -> Retry); isto é só a rede de segurança
+                    // plugging in a device wakes it up right away (WM_DEVICECHANGE -> Retry); this is only the safety net
                     if (handle == null) { wake.WaitOne(60000); continue; }
                 }
                 readEv.Reset();
@@ -209,7 +209,7 @@ namespace GearBattery
             }
         }
 
-        // packet[0] é o report ID. Completa com zeros até ao tamanho do output report.
+        // packet[0] is the report ID. Pads with zeros up to the output report size.
         public bool Send(params byte[] packet)
         {
             lock (writeLock)
@@ -235,14 +235,14 @@ namespace GearBattery
         }
     }
 
-    // ------------------------------------------------------------------ Estado
-    // ------------------------------------------------------------------ Histórico e estimativa
-    // Uma linha por acontecimento: dispositivo, hora, nível, tipo (I = 1.ª leitura, C = mudança, S = sessão nova), a carregar.
-    // A velocidade só é medida entre mudanças (C) dentro do mesmo troço: o momento exato em que o nível muda é o único
-    // instante conhecido. Troços partem-se em sessões novas, mudança de carga ou intervalos de mais de 4 h.
+    // ------------------------------------------------------------------ State
+    // ------------------------------------------------------------------ History and estimate
+    // One line per event: device, time, level, type (I = first reading, C = change, S = new session), charging.
+    // The rate is only measured between changes (C) within the same segment: the exact moment the level changes is the only
+    // known instant. Segments are split by new sessions, charge state changes or gaps longer than 4 h.
     class History
     {
-        // uma linha do histórico; null se estiver estragada (ex.: escrita a meio quando a luz foi abaixo)
+        // one history line; null if corrupt (e.g. half-written when the power went out)
         internal static object ParseLine(string line)
         {
             var p = line.Split(',');
@@ -257,7 +257,7 @@ namespace GearBattery
         readonly List<Rec> recs = new List<Rec>();
         readonly string path;
         readonly object gate = new object();
-        public bool ReadOnly;   // diagnóstico (--check): não escreve no histórico
+        public bool ReadOnly;   // diagnostics (--check): does not write to the history
 
         public History()
         {
@@ -267,7 +267,7 @@ namespace GearBattery
             try
             {
                 System.IO.Directory.CreateDirectory(dir);
-                string old = System.IO.Path.Combine(root, "BatteryTray\\history.csv");   // histórico da v1
+                string old = System.IO.Path.Combine(root, "BatteryTray\\history.csv");   // v1 history
                 if (!System.IO.File.Exists(path) && System.IO.File.Exists(old)) System.IO.File.Copy(old, path);
                 if (!System.IO.File.Exists(path)) return;
                 DateTime cutoff = DateTime.Now.AddDays(-45);
@@ -284,7 +284,7 @@ namespace GearBattery
             catch { }
         }
 
-        // a v1 guardava "M" (rato AULA) e "H" (phones MCHOSE)
+        // v1 stored "M" (AULA mouse) and "H" (MCHOSE headset)
         public static string MigrateKey(string old)
         {
             if (old == "M") return "aula-x5";
@@ -312,7 +312,7 @@ namespace GearBattery
             }
         }
 
-        // devolve %/hora: a descer (descarga) ou a subir (carga); NaN se não houver dados
+        // returns %/hour: falling (discharge) or rising (charge); NaN if there is no data
         void Rates(string dev, bool charging, out double cur, out double hist)
         {
             cur = double.NaN; hist = double.NaN;
@@ -352,7 +352,7 @@ namespace GearBattery
             double cur, hist;
             Rates(d.Key, d.Charging, out cur, out hist);
             double rate = !double.IsNaN(cur) && !double.IsNaN(hist) ? (cur + hist) / 2 : !double.IsNaN(hist) ? hist : cur;
-            if (double.IsNaN(rate) || rate <= 0) return null;   // ainda sem dados: a linha mostra "learning…"
+            if (double.IsNaN(rate) || rate <= 0) return null;   // no data yet: the row shows "learning…"
             double hours = (d.Charging ? 100 - d.Level : d.Level) / rate;
             string t = Fmt(hours);
             return string.Format(d.Charging ? Strings.FullIn : Strings.Left, t);
@@ -389,11 +389,11 @@ namespace GearBattery
         readonly HidLink mouseLink = new HidLink(0x38A6, 0x28F9, 0xFFA8);
         readonly HidLink headLink = new HidLink(0x291D, 0x385D, 0xFF90);
         readonly HidLink wiredLink = new HidLink(0x0D8C, 0x0343, 0xFF90);
-        // rato ligado por cabo: aparece como 38A6:2F08, com a mesma interface e o mesmo protocolo do recetor
+        // mouse connected by cable: shows up as 38A6:2F08, with the same interface and protocol as the receiver
         readonly HidLink mouseWired = new HidLink(0x38A6, 0x2F08, 0xFFA8);
         DateTime lastWired = DateTime.MinValue;
         public Action Changed;
-        System.Threading.Timer timer, late;   // late: um só temporizador para "sem resposta em 2,5 s" (sem prender threads)
+        System.Threading.Timer timer, late;   // late: a single timer for "no response in 2.5 s" (without tying up threads)
 
         public void Start()
         {
@@ -410,13 +410,13 @@ namespace GearBattery
                 if (on) QueryHeadset();
                 else if (!wiredLink.Connected) Set(Headset, DevState.NoReceiver);
             };
-            // com o cabo ligado ao PC os phones aparecem como outro aparelho (C-Media 0D8C:0343) e mandam a
-            // bateria sozinhos a cada ~10 s; não respondem a pedidos, por isso só se ouve
+            // with the cable plugged into the PC the headset shows up as another device (C-Media 0D8C:0343) and sends its
+            // battery on its own every ~10 s; it does not answer requests, so we only listen
             wiredLink.OnConnection = delegate (bool on)
             {
                 if (on)
                 {
-                    // cabo ligado = a carregar; mostra já com o último nível conhecido, o 1.º aviso (≤10 s) confirma
+                    // cable plugged in = charging; show it right away with the last known level, the first notice (≤10 s) confirms
                     lastWired = DateTime.Now;
                     if (Headset.Level > 0 && !Headset.Full)
                     {
@@ -433,7 +433,7 @@ namespace GearBattery
             };
             wiredLink.Start();
             History.Add(Logitech.Key, 'S', -1, false);
-            History.Add(Mouse.Key, 'S', -1, false);    // sessão nova: não medir o tempo em que a app esteve fechada
+            History.Add(Mouse.Key, 'S', -1, false);    // new session: do not measure the time the app was closed
             History.Add(Headset.Key, 'S', -1, false);
             mouseLink.OnReport = delegate (byte[] r) { OnMouseReport(r, false); };
             headLink.OnReport = OnHeadsetReport;
@@ -441,7 +441,7 @@ namespace GearBattery
             mouseWired.Start();
             headLink.Start();
             logi.Start();
-            // rede de segurança: os dispositivos já avisam sozinhos, mas pergunta a cada 30 s
+            // safety net: devices already notify on their own, but ask every 30 s
             late = new System.Threading.Timer(delegate { logi.CheckTimeout(); CheckTimeouts(); }, null, 2500, Timeout.Infinite);
             timer = new System.Threading.Timer(delegate { QueryAll(); CheckTimeouts(); }, null, 30000, 30000);
         }
@@ -457,9 +457,9 @@ namespace GearBattery
         void QueryMouse()
         {
             Mouse.LastQuery = DateTime.Now;
-            if (mouseWired.Connected) { mouseWired.Send(0x0B, 0x81); return; }   // por cabo: pergunta direto ao rato
+            if (mouseWired.Connected) { mouseWired.Send(0x0B, 0x81); return; }   // by cable: ask the mouse directly
             mouseLink.Send(0x0B, 0xD0);   // IsConnectMouse
-            mouseLink.Send(0x0B, 0x81);   // DevGetInfo (bateria)
+            mouseLink.Send(0x0B, 0x81);   // DevGetInfo (battery)
         }
 
         void QueryHeadset()
@@ -471,7 +471,7 @@ namespace GearBattery
 
         void CheckTimeouts()
         {
-            // phones desligados: o dongle não responde ao pedido (e o cabo também não deu sinal nos últimos 30 s)
+            // headset off: the dongle does not answer the request (and the cable has not signalled in the last 30 s either)
             if (wiredLink.Connected || (DateTime.Now - lastWired).TotalSeconds < 30) return;
             if (headLink.Connected && Headset.LastQuery > Headset.LastReply.AddSeconds(2)
                 && (DateTime.Now - Headset.LastQuery).TotalSeconds >= 2)
@@ -481,20 +481,20 @@ namespace GearBattery
         void OnMouseReport(byte[] r, bool wired)
         {
             if (r.Length < 20 || r[0] != 0x0A) return;
-            if (!wired && mouseWired.Connected) return;   // com cabo, o recetor diz "rato desligado": ignora-o
+            if (!wired && mouseWired.Connected) return;   // with the cable, the receiver says "mouse disconnected": ignore it
             switch (r[1])
             {
-                case 0xD0:   // rato ligado ao receiver?
+                case 0xD0:   // mouse connected to the receiver?
                     if (!wired && r[4] != 1) Set(Mouse, DevState.Off);
                     break;
-                case 0x81:   // info: [17] a carregar, [18] nível, [19] cheio
+                case 0x81:   // info: [17] charging, [18] level, [19] full
                     if (Mouse.State == DevState.Off && r[18] == 0) break;
                     Mouse.LastReply = DateTime.Now;
                     bool mFull = r[19] == 1;
                     Log(Mouse, delegate { Mouse.Accept(mFull ? 100 : Math.Min((int)r[18], 100), r[17] == 1 && !mFull, mFull); });
                     Set(Mouse, DevState.Ok);
                     break;
-                case 0x80:   // o rato avisou que algo mudou (bateria, ligação, ...): pergunta outra vez
+                case 0x80:   // the mouse reported that something changed (battery, connection, ...): ask again
                     ThreadPool.QueueUserWorkItem(delegate { QueryMouse(); });
                     break;
             }
@@ -503,7 +503,7 @@ namespace GearBattery
         void OnHeadsetReport(byte[] r)
         {
             if (r.Length < 4 || r[0] != 0x55) return;
-            if (r[1] == 0x65)   // [2] nível, [3] estado: 2 descarga, 3 carrega, 4 cheio, 26 repouso
+            if (r[1] == 0x65)   // [2] level, [3] state: 2 discharging, 3 charging, 4 full, 26 idle
             {
                 Headset.LastReply = DateTime.Now;
                 if (r[3] == 26) { Set(Headset, DevState.Sleep); return; }
@@ -516,7 +516,7 @@ namespace GearBattery
             }
         }
 
-        // regista no histórico: 1.ª leitura depois de ligar (I) ou mudança de nível/carga (C)
+        // records in the history: first reading after connecting (I) or level/charge change (C)
         void Log(Device d, Action accept)
         {
             bool wasOk = d.State == DevState.Ok;
@@ -528,7 +528,7 @@ namespace GearBattery
 
         readonly ChangeGate gate = new ChangeGate();
 
-        // só avisa a interface quando algo visível mudou (o headset responde a cada poucos segundos com o mesmo valor)
+        // only notifies the UI when something visible changed (the headset answers every few seconds with the same value)
         void Set(Device d, DevState s)
         {
             d.State = s;
@@ -536,7 +536,7 @@ namespace GearBattery
         }
     }
 
-    // lembra-se do último estado de cada aparelho; Changed é true só quando estado, nível ou carga mudam
+    // remembers the last state of each device; Changed is true only when state, level or charge change
     class ChangeGate
     {
         readonly Dictionary<string, long> last = new Dictionary<string, long>();
