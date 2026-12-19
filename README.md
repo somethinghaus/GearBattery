@@ -20,7 +20,7 @@
 Each peripheral brand wants its own app running in the background just to tell you the battery level. GearBattery replaces that with one small icon next to the clock. Click it to see every connected device, how much charge is left and how long it will last. It stays quiet until something is about to run out.
 
 <div align="center">
-  <img src="docs/assets/popup.png" alt="The GearBattery popup with a mouse, a headset charging, a keyboard at 3% and a second mouse" width="320">
+  <img src="docs/assets/popup.png" alt="The GearBattery popup with two mice, a headset charging and a keyboard at 3%" width="320">
 </div>
 
 ## Features
@@ -43,7 +43,7 @@ Each peripheral brand wants its own app running in the background just to tell y
 | AULA | 2.4 GHz receiver or cable | X5 Ultra |
 | MCHOSE | 2.4 GHz receiver or cable | V9 PRO headset |
 
-Logitech keyboards on the same receivers work too. Razer, SteelSeries, Corsair and other brands are planned. If yours is missing, please [open an issue](../../issues) with its name and USB IDs (Device Manager → the device → Details → Hardware Ids).
+Logitech keyboards on the same receivers work too. Next, the brands most used by CS2 and VALORANT pros: Razer, ZOWIE, SteelSeries and HyperX (planned, not supported yet). If yours is missing, please [open an issue](../../issues) with its name and USB IDs (Device Manager → the device → Details → Hardware Ids).
 
 > [!NOTE]
 > GearBattery reads the battery through the same vendor channel the official apps use, so you can close the brand's app. Logitech G HUB can stay open at the same time.

@@ -352,15 +352,16 @@ namespace GearBattery
                 if (d.Key == "learn") return null;
                 return d.Charging ? string.Format(Strings.FullIn, History.Fmt(1.17)) : string.Format(Strings.Left, History.Fmt(d.Level < 15 ? 0.66 : 14));
             };
+            // o equipamento sem fios mais usado pelos profissionais de CS2 e VALORANT (prosettings.net, dezembro de 2026)
             var scen = new Dictionary<string, List<Device>>
             {
-                { "1_normal", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 41, true, false) } },
-                { "2_low", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 9, false, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 41, false, false) } },
-                { "3_lowcharging", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 9, true, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 12, false, false) } },
-                { "4_full", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 100, true, true), D("learn", "MCHOSE V9 PRO", DeviceKind.Headset, 77, false, false) } },
-                { "5_one", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 54, false, false) } },
-                { "6_many", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 41, true, false),
-                                               D("kb", "Wireless Mechanical Keyboard Ultra Long Name", DeviceKind.Keyboard, 3, false, false), D("aula", "AULA X5 Ultra", DeviceKind.Mouse, 100, false, false) } },
+                { "1_normal", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h1", "PRO X 2 LIGHTSPEED", DeviceKind.Headset, 41, true, false) } },
+                { "2_low", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 9, false, false), D("h2", "BlackShark V3 Pro", DeviceKind.Headset, 41, false, false) } },
+                { "3_lowcharging", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 9, true, false), D("h3", "Arctis Nova Pro Wireless", DeviceKind.Headset, 12, false, false) } },
+                { "4_full", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 100, true, true), D("learn", "PRO X 2 LIGHTSPEED", DeviceKind.Headset, 77, false, false) } },
+                { "5_one", new List<Device> { D("m3", "ZOWIE EC2-DW", DeviceKind.Mouse, 54, false, false) } },
+                { "6_many", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h2", "BlackShark V3 Pro", DeviceKind.Headset, 41, true, false),
+                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("m3", "ZOWIE EC2-DW", DeviceKind.Mouse, 100, false, false) } },
                 { "7_empty", new List<Device>() },
             };
             foreach (var sc in scen)
