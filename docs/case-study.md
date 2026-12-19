@@ -104,3 +104,8 @@ To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the
   app. A menu could not hold it, so: one Windows 11 style page, changes apply at once. Per device:
   name, picture, own alert level, show/hide. General: theme, time estimates, alerts, "tell me when
   fully charged". About and Reset. The window exists only while open, to keep the app at a few MB.
+- **Keyboard shortcut.** Off by default, recorded in Settings (click, press keys; Backspace turns it
+  off). Uses RegisterHotKey, so Windows only tells the app when that exact combination is pressed:
+  no keyboard hook, nothing an anti-cheat would flag. Combinations that would swallow typing
+  (a plain letter, Shift+letter, Ctrl+C) are refused with a short explanation; one already used by
+  another app is reported, not silently lost. Tested with a real keypress.

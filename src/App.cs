@@ -13,6 +13,7 @@ namespace GearBattery
     class MessageWindow : NativeWindow, IDisposable
     {
         readonly Action deviceChange;
+        public Action HotkeyPressed;
         public MessageWindow(Action deviceChange)
         {
             this.deviceChange = deviceChange;
@@ -21,6 +22,7 @@ namespace GearBattery
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x0219 && deviceChange != null) deviceChange();
+            if (m.Msg == Hotkey.WM_HOTKEY && HotkeyPressed != null) HotkeyPressed();
             base.WndProc(ref m);
         }
         public void Dispose() { DestroyHandle(); }
@@ -76,6 +78,9 @@ namespace GearBattery
             UpdateUi();
             remindLater.Tick += delegate { TryRemind(); };
             Popup.SettingsRequested = delegate { OpenSettings(); };
+            msg.HotkeyPressed = delegate { TogglePopupFromKeyboard(); };
+            if (!demo && Prefs.Hotkey != Keys.None && !Hotkey.Register(msg.Handle, Prefs.Hotkey))
+                Log("shortcut " + Hotkey.Text(Prefs.Hotkey) + " is used by another app");
             tray.BalloonTipClicked += delegate { if (popup == null || popup.IsDisposed) TogglePopup(); };
             tray.Visible = true;
             ui.Post(delegate { TryRemind(); }, null);
@@ -92,6 +97,16 @@ namespace GearBattery
                 OpenSettings();
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "--end") >= 0) SettingsWindow.Current.ScrollTo(int.MaxValue);   // --end: mostra o fundo da página
             }, null);   // --settings: abre as definições
+        }
+
+        // pelo atalho: abre junto à área de notificação do ecrã principal (o rato pode estar noutro sítio)
+        internal void TogglePopupFromKeyboard()
+        {
+            if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
+            var wa = Screen.PrimaryScreen.WorkingArea;
+            popup = Popup.Open(mon, new Point(wa.Right, wa.Bottom));
+            popup.FormClosed += delegate { popup = null; ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
+            ThreadPool.QueueUserWorkItem(delegate { mon.QueryAll(); });
         }
 
         void TogglePopup()
@@ -187,6 +202,12 @@ namespace GearBattery
                 Changed = delegate { UpdateUi(); if (popup != null && !popup.IsDisposed) popup.Refresh2(); },
                 ThemeChanged = ApplyTheme,
                 ChoosePicture = ChoosePicture,
+                SetHotkey = delegate (Keys k)
+                {
+                    if (!Hotkey.Register(msg.Handle, k)) { Hotkey.Register(msg.Handle, Prefs.Hotkey); return false; }
+                    Prefs.Hotkey = k; Prefs.Save(); return true;
+                },
+                PauseHotkey = delegate (bool pause) { if (pause) Hotkey.Unregister(msg.Handle); else Hotkey.Register(msg.Handle, Prefs.Hotkey); },
                 Icon = tray.Icon
             });
         }

@@ -16,6 +16,8 @@ namespace GearBattery
         readonly List<string> log = new List<string>();
         int fails;
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, int flags, UIntPtr extra);
+
         static void InvokeClick(Control c) { typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(c, new object[] { EventArgs.Empty }); }
 
         void Check(bool ok, string what) { log.Add((ok ? "PASS " : "FAIL ") + what); if (!ok) fails++; }
@@ -24,7 +26,7 @@ namespace GearBattery
         void RunUiTest()
         {
             int oldThreshold = Risk.Threshold;
-            string oldName = Prefs.Device("lg-sl2").Name; bool oldTimes = Prefs.ShowTimes;
+            string oldName = Prefs.Device("lg-sl2").Name; bool oldTimes = Prefs.ShowTimes; Keys oldHotkey = Prefs.Hotkey;
             var work = Screen.PrimaryScreen.WorkingArea;
             var anchor = new Point(work.Right - 120, work.Bottom + 10);   // onde fica o ícone (na barra, em baixo à direita)
             var other = new Form { ShowInTaskbar = false, Size = new Size(120, 80), StartPosition = FormStartPosition.Manual, Location = new Point(10, 10) };
@@ -123,12 +125,34 @@ namespace GearBattery
                     InvokeClick(times);
                     Check(!Prefs.ShowTimes, "desligar os tempos");
                     InvokeClick(times);
+                    var hk = (HotkeyBox)w.Named["hotkey"];
+                    InvokeClick(hk);
+                    Check(hk.Recording, "clicar no atalho começa a gravar");
+                    hk.Press(Keys.Shift | Keys.B);
+                    Check(hk.Text == Strings.ShortcutHint, "Shift+B é recusado com uma explicação");
+                    hk.Press(Keys.Control | Keys.Alt | Keys.F11);
+                    Check(Prefs.Hotkey == (Keys.Control | Keys.Alt | Keys.F11) && hk.Text == "Ctrl + Alt + F11", "grava Ctrl + Alt + F11");
                     w.Close();
+                },
+                delegate
+                {
+                    if (Open) popup.Close();
+                    // a combinação premida a sério (teclas sintéticas), como o utilizador faria
+                    byte[] keys = { 0x11, 0x12, 0x7A };   // Ctrl, Alt, F11
+                    foreach (var vk in keys) keybd_event(vk, 0, 0, UIntPtr.Zero);
+                    for (int j = keys.Length - 1; j >= 0; j--) keybd_event(keys[j], 0, 2, UIntPtr.Zero);
+                },
+                delegate
+                {
+                    Check(Open, "Ctrl + Alt + F11 abre o popup");
+                    if (Open) Check(Screen.PrimaryScreen.WorkingArea.Contains(popup.Bounds), "o popup do atalho fica junto à área de notificação");
+                    Hotkey.Register(msg.Handle, Keys.None); Prefs.Hotkey = Keys.None;
                 },
                 delegate { Check(SettingsWindow.Current == null, "a janela fecha e liberta-se"); },
                 delegate
                 {
                     Risk.Save(oldThreshold); Reminder.Load();
+                    Prefs.Hotkey = oldHotkey; Hotkey.Register(msg.Handle, oldHotkey);
                     Prefs.Device("lg-sl2").Threshold = 0; Prefs.Device("lg-sl2").Hidden = false; Prefs.Device("lg-sl2").Name = oldName; Prefs.ShowTimes = oldTimes; Prefs.Save();
                     log.Add(fails == 0 ? "ALL PASS" : fails + " FAIL");
                     System.IO.File.WriteAllLines(UiTestOut, log.ToArray());

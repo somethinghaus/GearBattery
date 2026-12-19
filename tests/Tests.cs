@@ -360,5 +360,29 @@ namespace GearBattery.Tests
             Eq(0, Reminder.FullDue(new[] { d }, false).Count, "switched off");
             Prefs.NotifyFull = true;
         }
+
+        // ---------------------------------------------------------------- Atalho de teclado
+        static void T_Hotkey_NeedsCtrlOrAlt()
+        {
+            True(Hotkey.Valid(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.B), "Ctrl+Alt+B is fine");
+            True(!Hotkey.Valid(System.Windows.Forms.Keys.B), "a plain letter would block typing");
+            True(!Hotkey.Valid(System.Windows.Forms.Keys.Shift | System.Windows.Forms.Keys.B), "Shift+letter is just a capital letter");
+            True(!Hotkey.Valid(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.ControlKey), "modifiers alone are not a shortcut");
+            True(Hotkey.Valid(System.Windows.Forms.Keys.F13), "spare function keys F13-F24 work alone");
+            True(!Hotkey.Valid(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.C), "Ctrl+C is copy: not allowed");
+        }
+
+        static void T_Hotkey_Text()
+        {
+            Eq("Ctrl + Alt + B", Hotkey.Text(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.B), "readable");
+            Eq("Ctrl + Shift + F9", Hotkey.Text(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Shift | System.Windows.Forms.Keys.F9), "function key");
+            Eq("Ctrl + Alt + 5", Hotkey.Text(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.D5), "digits without the D");
+            Eq(Strings.HotkeyOff, Hotkey.Text(System.Windows.Forms.Keys.None), "off");
+        }
+
+        static void T_Hotkey_Win32Modifiers()
+        {
+            Eq(0x4000 | 0x1 | 0x2, Hotkey.Modifiers(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.B), "MOD_ALT|MOD_CONTROL|MOD_NOREPEAT");
+        }
     }
 }

@@ -26,6 +26,12 @@ namespace GearBattery
         public static string FullTitle = "{0} is fully charged";
         public static string FullText = "You can unplug it now.";
         public static string Quit = "Quit";
+        public static string HotkeyOff = "Off";
+        public static string Shortcut = "Keyboard shortcut";
+        public static string ShortcutSub = "Opens GearBattery from anywhere. Click, then press the keys; Backspace turns it off";
+        public static string PressKeys = "Press keys…";
+        public static string ShortcutHint = "Use Ctrl or Alt + another key";
+        public static string ShortcutTaken = "Used by another app";
         public static string SettingsMenu = "Settings…";
         public static string SettingsTitle = "Settings";
         public static string General = "General";

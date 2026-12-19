@@ -16,6 +16,8 @@ namespace GearBattery
         public Func<bool> AutostartOn;
         public Action ToggleAutostart, Changed, ThemeChanged;
         public Action<Device> ChoosePicture;
+        public Func<Keys, bool> SetHotkey;
+        public Action<bool> PauseHotkey;
         public Icon Icon;
     }
 
@@ -87,6 +89,8 @@ namespace GearBattery
             var times = new Toggle(th, k) { Checked = Prefs.ShowTimes };
             times.CheckedChanged += delegate { Prefs.ShowTimes = times.Checked; Prefs.Save(); host.Changed(); };
             Tile(Strings.ShowTimes, Strings.ShowTimesSub, times, "times");
+            var hk = new HotkeyBox(th, k, host);
+            Tile(Strings.Shortcut, Strings.ShortcutSub, hk, "hotkey");
 
             Section(Strings.Alerts);
             var levels = new List<string>();
@@ -111,6 +115,7 @@ namespace GearBattery
             {
                 if (MessageBox.Show(this, Strings.ResetAsk, Strings.Reset, MessageBoxButtons.OKCancel, MessageBoxIcon.None) != DialogResult.OK) return;
                 Prefs.ResetAll();
+                host.SetHotkey(Keys.None);
                 host.ThemeChanged();
                 Rebuild();
             };
@@ -389,6 +394,62 @@ namespace GearBattery
             float cx = Width - 18 * k, cy = Height / 2f;
             using (var pen = Glyphs.MakePen(th.Text2, 1.3f * k))
                 g.DrawLines(pen, new[] { new PointF(cx - 4 * k, cy - 2 * k), new PointF(cx, cy + 2 * k), new PointF(cx + 4 * k, cy - 2 * k) });
+        }
+    }
+
+    // gravador de atalho: clicar, premir as teclas; Backspace desliga; Esc cancela
+    class HotkeyBox : FlatButton
+    {
+        readonly SettingsHost host;
+        bool recording;
+        public HotkeyBox(Theme th, float k, SettingsHost host) : base(th, k, Hotkey.Text(Prefs.Hotkey))
+        {
+            this.host = host;
+            int w = Math.Max(TextRenderer.MeasureText("Ctrl + Shift + Page Down", Font).Width, TextRenderer.MeasureText(Strings.ShortcutTaken, Font).Width);
+            Width = w + (int)(32 * k);
+        }
+        public bool Recording { get { return recording; } }
+        void Start() { recording = true; Text = Strings.PressKeys; host.PauseHotkey(true); Invalidate(); }
+        void Stop(string text) { if (!recording) return; recording = false; Text = text; host.PauseHotkey(false); Invalidate(); }
+        protected override void OnClick(EventArgs e) { Focus(); if (recording) Stop(Hotkey.Text(Prefs.Hotkey)); else Start(); base.OnClick(e); }
+        protected override void OnLostFocus(EventArgs e) { Stop(Hotkey.Text(Prefs.Hotkey)); base.OnLostFocus(e); }
+        protected override bool IsInputKey(Keys keyData) { return recording || base.IsInputKey(keyData); }
+        protected override bool ProcessDialogKey(Keys keyData) { if (recording) return false; return base.ProcessDialogKey(keyData); }
+
+        // aplica uma combinação (o mesmo que premir as teclas; usado também pelos testes)
+        public void Press(Keys keys)
+        {
+            Keys code = keys & Keys.KeyCode;
+            if (code == Keys.Escape && (keys & Keys.Modifiers) == 0) { Stop(Hotkey.Text(Prefs.Hotkey)); return; }
+            if ((code == Keys.Back || code == Keys.Delete) && (keys & Keys.Modifiers) == 0)
+            {
+                host.SetHotkey(Keys.None); Stop(Hotkey.Text(Keys.None)); return;
+            }
+            if (code == Keys.ControlKey || code == Keys.ShiftKey || code == Keys.Menu) { Text = Hotkey.Partial(keys & Keys.Modifiers); Invalidate(); return; }
+            if (!Hotkey.Valid(keys)) { Text = Strings.ShortcutHint; Invalidate(); return; }
+            recording = false;
+            host.PauseHotkey(false);
+            bool ok = host.SetHotkey(keys);
+            Text = ok ? Hotkey.Text(keys) : Strings.ShortcutTaken;
+            Invalidate();
+        }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (!recording) { base.OnKeyDown(e); return; }
+            e.Handled = e.SuppressKeyPress = true;
+            Press(e.KeyData);
+        }
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            if (recording && Text != Strings.ShortcutHint) { Text = e.Modifiers == Keys.None ? Strings.PressKeys : Hotkey.Partial(e.Modifiers); Invalidate(); }
+            base.OnKeyUp(e);
+        }
+        protected override void PaintContent(Graphics g)
+        {
+            Color c = recording ? th.Accent : Prefs.Hotkey == Keys.None && !recording ? th.Text2 : th.Text;
+            if (Text == Strings.ShortcutTaken || Text == Strings.ShortcutHint) c = th.Risk;
+            TextRenderer.DrawText(g, Text, Font, ClientRectangle, c, Fill,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
         }
     }
 
