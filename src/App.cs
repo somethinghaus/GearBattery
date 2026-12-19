@@ -39,7 +39,7 @@ namespace GearBattery
         bool shownLight;
         int shownSize;
 
-        public App(bool demo, bool openNow)
+        public App(bool demo, bool openNow, bool low)
         {
             ui = new WindowsFormsSynchronizationContext();
             SynchronizationContext.SetSynchronizationContext(ui);
@@ -62,6 +62,7 @@ namespace GearBattery
             {
                 mon.Logitech.State = DevState.Ok; mon.Logitech.Level = 62;
                 mon.Headset.State = DevState.Ok; mon.Headset.Level = 41; mon.Headset.Charging = true;
+                if (low) { mon.Logitech.Level = 9; mon.Headset.Charging = false; mon.Headset.Level = 41; }   // --low: rato quase sem bateria
             }
             UpdateUi();
             tray.Visible = true;
@@ -213,7 +214,7 @@ namespace GearBattery
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("fatal error: " + e.ExceptionObject);
                 Application.ApplicationExit += delegate { Log("exit"); };
                 Log("start");
-                Application.Run(new App(Array.IndexOf(args, "--demo") >= 0, Array.IndexOf(args, "--open") >= 0));
+                Application.Run(new App(Array.IndexOf(args, "--demo") >= 0, Array.IndexOf(args, "--open") >= 0, Array.IndexOf(args, "--low") >= 0));
             }
         }
 

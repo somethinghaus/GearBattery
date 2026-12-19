@@ -48,7 +48,7 @@ namespace GearBattery
 
     class Row
     {
-        public string Name, Model, Detail;
+        public string Key, Name, Model, Detail;
         public DeviceKind Kind;
         public int Level;
         public Accent Accent;
@@ -67,7 +67,7 @@ namespace GearBattery
                 if (e == null) e = Strings.Learning;
                 rows.Add(new Row
                 {
-                    Name = d.Name, Model = d.Model, Kind = d.Kind, Level = d.Level, Detail = e,
+                    Key = d.Key, Name = d.Name, Model = d.Model, Kind = d.Kind, Level = d.Level, Detail = e,
                     Accent = d.Charging ? Accent.Charging : Risk.IsAtRisk(d) ? Accent.Risk : Accent.Normal
                 });
             }

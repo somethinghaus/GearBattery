@@ -131,6 +131,7 @@ namespace GearBattery
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             LastClosed = DateTime.Now;
+            DeviceImages.Release();
             if (anim != null) anim.Dispose();
             base.OnFormClosed(e);
             BeginInvoke(new Action(Dispose));
@@ -181,12 +182,13 @@ namespace GearBattery
             using (var path = Round(r, P(8))) using (var b = new SolidBrush(th.Card)) g.FillPath(b, path);
             Color acc = row.Accent == Accent.Charging ? th.Accent : row.Accent == Accent.Risk ? th.Risk : th.Text;
 
-            // ícone do dispositivo
-            float gs = P(22), gx = r.X + P(12), gy = r.Y + P(10);
-            if (row.Kind == DeviceKind.Keyboard) Keyboard(g, th.Text, gx, gy, gs);
-            else Glyphs.DeviceFilled(g, th.Text, row.Kind == DeviceKind.Mouse, gx, gy, gs);
+            // foto do utilizador (se existir) ou ícone desenhado, numa coluna de 44
+            int ip = (int)P(44);
+            Bitmap photo = DeviceImages.Get(row.Key, ip);
+            if (photo != null) g.DrawImage(photo, (int)(r.X + P(8)), (int)(r.Y + (r.Height - ip) / 2f), ip, ip);
+            else DeviceGlyphs.Draw(g, row.Kind, th.Text, r.X + P(19), r.Y + P(10), P(22));
 
-            float tx = r.X + P(46);
+            float tx = r.X + P(60);
             // percentagem à direita
             string pct = row.Level + "%";
             int pw;
