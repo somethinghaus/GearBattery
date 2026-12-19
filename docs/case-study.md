@@ -1,0 +1,89 @@
+# GearBattery: project journal (raw material for the case study)
+
+Notes kept while building, so the portfolio case study, the README and the landing page can be written from facts. Newest entries at the bottom of each section.
+
+## 1. The problem
+
+- Competitive PC gamers (CS2 on FACEIT, Valorant) use wireless mice and headsets from different brands.
+- Each brand wants its own app open in the background (Logitech G HUB, MCHOSE HUB, Razer Synapse…) just to show battery. They are heavy, start with Windows and show notifications.
+- The real pain: finding out the mouse or headset is dead in the middle of a match.
+- Gamers distrust anything running next to an anti-cheat.
+
+## 2. Product decisions
+
+| Decision | Why |
+|---|---|
+| One tray icon, no numbers in the taskbar | v1 drew a ring widget in the taskbar; it needed window hooks and fullscreen detection. One icon is calmer and safer. |
+| Icon changes shape *and* colour when a device is at risk | Colour-blind users; and it reads at a glance after alt-tab. |
+| Click opens a popup with only connected devices | Off or unplugged devices are noise. |
+| Low-battery threshold configurable: 5/10/15/20/25 % (default 15) | Asked by the owner during development; different devices die at different speeds. |
+| Times shown only when learned ("learning…" otherwise) | Honest numbers. Consumption depends on polling rate, RGB, volume, so the estimate must learn. |
+| No notifications, no sounds | Never interrupt a match. |
+| English UI first, language pack later | Open source audience on Reddit. |
+
+## 3. Safe with anti-cheats (VAC, FACEIT, Vanguard, EAC, BattlEye)
+
+- Plain user-mode process. No drivers, no injection, no global hooks, no handles to other processes, no overlays.
+- Talks only to the peripherals' own HID interfaces, the same way the vendor apps do.
+- v2 removed v1's `SetWinEventHook` and fullscreen detection (they existed only for the taskbar widget). Verified by grep in the source: none of `SetWinEventHook`, `SHQueryUserNotificationState`, `UpdateLayeredWindow`, `FindWindow`, `GetForegroundWindow` remain.
+- Uses its own HID++ software ID (0x0B), so it coexists with Logitech G HUB.
+
+## 4. Engineering
+
+- C# 5 on .NET Framework 4 (ships with Windows), compiled with the in-box `csc.exe`. One small exe, no dependencies, no installer, no network.
+- Alternatives considered: Rust/C++ (1–2 MB RAM, but a full rewrite for a difference nobody feels); Electron/Tauri/WebView2 (30–150 MB RAM, against the product's promise).
+- Per-brand readers chosen by USB vendor/product ID. There is no universal battery protocol.
+  - AULA X5 Ultra (receiver and cable), MCHOSE V9 PRO (dongle and cable): reverse-engineered in v1.
+  - Logitech: HID++ 2.0 over the LIGHTSPEED receiver. Feature discovery through the root feature, then Unified Battery (0x1004), Battery Status (0x1000) or Battery Voltage (0x1001).
+- Tests without a framework: a second exe compiled from the same sources runs 15 tests (HID++ framing, risk rule, rows, icon rendering).
+- Rendering quality: the first popup used GDI+ text and looked rough at 100 % scale; switched to the Windows text engine (GDI ClearType). The tray icon is built as a PNG inside an ICO so edges keep their alpha (Bitmap.GetHicon jagged them).
+
+## 5. Identity
+
+- **Name.** Many rounds: GPT suggestions (Vesper, Still, Aurel…), electricity history (Leyden, Mho), gamer puns (Gear HP, Battlevel), descriptive (Cordless was dropped after a check found an existing Android app with that name). Rule adopted: verify every name against existing apps before proposing it. Chosen: **GearBattery**, plain and explanatory.
+- **Symbol: "Arco de barras".** An open ring cut into four bars, like a battery gauge bent into a dial. The first bar, next to the opening, is the energy (cyan). At risk only that bar stays lit, in orange; the other three dim.
+- **Golden-ratio construction.** 64-unit grid, centre 32,32. Radii follow φ: 24 → 14.83 → 9.17 → 5.67 → 3.50. Ring from the 1st to the 2nd circle (stroke 9.17 = the 3rd circle); opening = 360°/φ⁴ = 52.5°, centred at 45°. At 16 px the pixel grid wins (radius 5.75, stroke 2.5) while keeping the 52.5° opening.
+- **Explorations shown on the canvas:** Ponto, G de carga, Arco de barras, Tríade (dropped: reads as the radiation trefoil), Engrenagem (dropped: confusable with the Windows Settings gear), Monograma g.
+- **Palette: Ciano elétrico.** Energy/charging #00E5FF, risk #FF4A1C, ground #161618, text #F2F2F2. On light taskbars: cyan #007C8C and risk #C2360A for contrast. Explored and dropped: Duplo neon (lime + orange), Laranja total, Lima total.
+- **Wordmark:** "Gear" in ink + "Battery" in cyan, semibold.
+- **Device icons:** drawn from scratch on a 24 grid (egg-shaped mouse with wheel and button split, over-ear headset, keyboard). The owner called the first version amateur twice; the redraw uses filled silhouettes with cut-outs instead of outlines.
+- **Your own device photos:** the owner wanted to see their real mouse and headset. Official product photos are the brands' copyright and can't ship in an open-source repo, so the app reads optional photos from `%LOCALAPPDATA%\GearBattery\devices\<device>.png` (e.g. `lg-sl2.png`). Each user adds their own; without one the drawn icon is used. The headset photo needed its background removed, including the white areas enclosed by the headband and the hinge ring.
+- **Choosing a picture is one menu away:** right-click › Device pictures › (device) › Choose picture…. Any PNG or JPG works: a white background is removed automatically (also the white areas enclosed by the device, like the inside of a headband, while small highlights stay), the device is cropped and centred and saved at 128 px. "Use default icon" goes back to the drawn icon.
+- **UI/UX pass over every state** (normal, low, low while charging, full, learning, one device, four with a long name, none; dark and light; 100–200 %): the light theme's text looked heavy because ClearType blended with black, fixed by drawing text against its background colour; long names now end in an ellipsis; drawn icons sit on a tile the size of the photos so rows align.
+- **Interaction tested on the real windows** (`--uitest`, 23 checks): open from the icon, second click closes, Esc closes, clicking elsewhere closes, unplugging with the popup open shrinks it and keeps it on the taskbar, risk/charging states of the icon, tooltip, alert threshold menu.
+- **Low-battery state, simulated** with `--demo --low`: the mouse row turns orange (9 %), and the tray icon dims three bars, leaving only the orange one lit.
+
+## 6. Measurements
+
+Real runs on the owner's PC: Windows 11, 12 logical cores, Superlight 2 on LIGHTSPEED + MCHOSE V9 PRO on its dongle, sampled every 30 s for 5 minutes with the app running normally (not demo).
+
+**Run 1** (device rescan every 5 s):
+
+| | Value |
+|---|---|
+| CPU, whole run incl. start-up | 1.78 s in 300 s = 0.59 % of one core = **0.05 %** in Task Manager terms |
+| CPU, steady state (after the first minute) | 0.63 s in 240 s = 0.26 % of one core = **0.02 %** total |
+| Working set, steady | **4.5–4.7 MB** (peak 36.8 MB during start-up, then trimmed) |
+| Private bytes | 20–24 MB (mostly the .NET runtime's committed memory, not in RAM) |
+
+Run 1 missed the plan's budget (< 0.5 s of CPU per 5 minutes in steady state: it used ~0.78 s). The cause was re-enumerating HID devices every 5 s for each absent device. Windows already announces plugged devices (WM_DEVICECHANGE), so the fallback became 60 s.
+
+**Run 2** (rescan every 60 s): 2.27 s in 300 s, but with a 0.94 s burst around minute 2 (a burst of Windows "device changed" messages, each one re-scanning every device). Handles climbed steadily (423 → 533): every poll parked a thread-pool thread for 2.5 s to check for a missing reply.
+
+**Run 3** (one timeout timer, device-change messages coalesced, rescan every 60 s):
+
+| | Value |
+|---|---|
+| CPU over 5 minutes after start-up | **0.31 s** = 0.10 % of one core = **0.009 %** in Task Manager terms |
+| Working set | **~3 MB** (peak 36.7 MB during start-up, then trimmed) |
+| Private bytes | 19–20 MB (the .NET runtime's committed memory) |
+| Handles | 415 → 453; still rising slowly, to check on a 1-hour run |
+
+Plan budget (< 0.5 s per 5 min) met.
+
+To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the same PC with the same method (no figures from memory).
+
+## 7. Process
+
+- Brainstorm → written design → implementation plan with 7 tasks → test-first implementation, one commit per task → independent final code review.
+- Tools: superpowers (brainstorming, planning, TDD), impeccable and taste skills for design critique, a Figma-like canvas for the identity boards.

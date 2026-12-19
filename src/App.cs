@@ -140,14 +140,53 @@ namespace GearBattery
             };
             var quit = new ToolStripMenuItem(Strings.Quit) { Padding = new Padding(4, 6, 4, 6) };
             quit.Click += delegate { tray.Visible = false; Application.Exit(); };
+            // fotos dos periféricos: um submenu por dispositivo ligado, com "Escolher imagem…" e "Ícone padrão"
+            var pics = new ToolStripMenuItem(Strings.DevicePictures) { Padding = new Padding(4, 6, 4, 6) };
+            ((ToolStripDropDownMenu)pics.DropDown).ShowImageMargin = false;
+            pics.DropDown.Renderer = m.Renderer;
+            pics.DropDownItems.Add(new ToolStripMenuItem("-"));   // o menu só mostra a seta se tiver um item
+            pics.DropDownOpening += delegate
+            {
+                pics.DropDownItems.Clear();
+                foreach (var d in mon.Devices)
+                {
+                    if (!d.Connected) continue;
+                    var dev = d;
+                    var item = new ToolStripMenuItem(dev.Model) { Padding = new Padding(4, 6, 4, 6) };
+                    ((ToolStripDropDownMenu)item.DropDown).ShowImageMargin = false;
+                    item.DropDown.Renderer = m.Renderer;
+                    var choose = new ToolStripMenuItem(Strings.ChoosePicture) { Padding = new Padding(4, 6, 4, 6) };
+                    choose.Click += delegate { ChoosePicture(dev); };
+                    var def = new ToolStripMenuItem(Strings.DefaultIcon) { Padding = new Padding(4, 6, 4, 6), Enabled = DeviceImages.HasCustom(dev.Key) };
+                    def.Click += delegate { DeviceImages.RemoveCustom(dev.Key); UpdateUi(); };
+                    item.DropDownItems.Add(choose);
+                    item.DropDownItems.Add(def);
+                    item.DropDownOpened += delegate { Native.RoundAndTint(item.DropDown.Handle, t.Dark, t.Stroke); };
+                    pics.DropDownItems.Add(item);
+                }
+                if (pics.DropDownItems.Count == 0) pics.DropDownItems.Add(new ToolStripMenuItem(Strings.NoDevicesYet) { Enabled = false, Padding = new Padding(4, 6, 4, 6) });
+            };
+            pics.DropDownOpened += delegate { Native.RoundAndTint(pics.DropDown.Handle, t.Dark, t.Stroke); };
             m.Items.Add(auto);
             m.Items.Add(low);
+            m.Items.Add(pics);
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(quit);
             m.Opening += delegate { auto.Checked = AutostartEnabled(); };
             m.Opened += delegate { Native.RoundAndTint(m.Handle, t.Dark, t.Stroke); };
             m.Closed += delegate { Native.TrimMemory(); };
             return m;
+        }
+
+        void ChoosePicture(Device d)
+        {
+            using (var dlg = new OpenFileDialog { Filter = Strings.PictureFilter, Title = Strings.ChoosePicture.TrimEnd('…') + " — " + d.Model })
+            {
+                if (dlg.ShowDialog() != DialogResult.OK) return;
+                string err = DeviceImages.Import(d.Key, dlg.FileName);
+                if (err != null) MessageBox.Show(err, Strings.PictureFailed, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                UpdateUi();
+            }
         }
 
         // uma vez: a v1 (BatteryTray) arrancava com o Windows; passa a arrancar o GearBattery no lugar dela
@@ -193,6 +232,8 @@ namespace GearBattery
         static void Main(string[] args)
         {
             if (args.Length > 1 && args[0] == "--icons") { Logo.WriteSheet(args[1]); return; }        // ícones da tray em PNG
+            if (args.Length > 2 && args[0] == "--import")   // --import <chave> <imagem>: o mesmo que o menu "Device pictures"
+            { string err = DeviceImages.Import(args[1], args[2]); if (err != null) Console.Error.WriteLine(err); return; }
             if (args.Length > 1 && args[0] == "--preview") { Preview.Popups(args[1]); return; }      // popups em PNG
             if (args.Length > 1 && args[0] == "--check")   // diagnóstico: escreve o estado num ficheiro
             {

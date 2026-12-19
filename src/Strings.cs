@@ -12,6 +12,12 @@ namespace GearBattery
         public static string StartWithWindows = "Start with Windows";
         public static string LowBatteryAlert = "Low battery alert";
         public static string Below = "Below {0}%";
+        public static string DevicePictures = "Device pictures";
+        public static string ChoosePicture = "Choose picture…";
+        public static string DefaultIcon = "Use default icon";
+        public static string NoDevicesYet = "Connect a device first";
+        public static string PictureFilter = "Pictures (PNG, JPG)|*.png;*.jpg;*.jpeg;*.bmp";
+        public static string PictureFailed = "Could not use this picture";
         public static string Quit = "Quit";
     }
 }

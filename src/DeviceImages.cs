@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 
 namespace GearBattery
 {
@@ -47,6 +48,136 @@ namespace GearBattery
             catch { b = null; }
             cache[id] = b;
             return b;
+        }
+
+        public static bool HasCustom(string key)
+        {
+            return System.IO.File.Exists(System.IO.Path.Combine(Folder, key + ".png"));
+        }
+
+        public static void RemoveCustom(string key)
+        {
+            try { System.IO.File.Delete(System.IO.Path.Combine(Folder, key + ".png")); } catch { }
+            Release();
+        }
+
+        // Importa qualquer imagem (PNG, JPG, WebP do Windows…): tira o fundo branco se tiver, recorta, centra
+        // num quadrado de 128 e guarda como <chave>.png. Devolve null se correu bem, ou a razão do erro.
+        public static string Import(string key, string file)
+        {
+            try
+            {
+                if (new System.IO.FileInfo(file).Length > 20 * 1024 * 1024) return "The file is too large (max 20 MB).";
+                Bitmap src;
+                using (var ms = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
+                using (var img = Image.FromStream(ms))
+                {
+                    src = new Bitmap(img.Width, img.Height, PixelFormat.Format32bppArgb);
+                    using (var g = Graphics.FromImage(src)) g.DrawImage(img, 0, 0, img.Width, img.Height);
+                }
+                using (src)
+                {
+                    Cutout(src);
+                    Rectangle box = ContentBox(src);
+                    if (box.Width < 4 || box.Height < 4) return "Could not find the device in this picture.";
+                    int side = Math.Max(box.Width, box.Height);
+                    using (var outBmp = new Bitmap(128, 128, PixelFormat.Format32bppArgb))
+                    {
+                        using (var g = Graphics.FromImage(outBmp))
+                        {
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                            g.CompositingQuality = CompositingQuality.HighQuality;
+                            float k = 128f / side;
+                            float w = box.Width * k, h = box.Height * k;
+                            g.DrawImage(src, new RectangleF((128 - w) / 2, (128 - h) / 2, w, h), box, GraphicsUnit.Pixel);
+                        }
+                        System.IO.Directory.CreateDirectory(Folder);
+                        outBmp.Save(System.IO.Path.Combine(Folder, key + ".png"), ImageFormat.Png);
+                    }
+                }
+                Release();
+                return null;
+            }
+            catch (OutOfMemoryException) { return "This file is not a picture Windows can open."; }
+            catch (ArgumentException) { return "This file is not a picture Windows can open."; }
+            catch (Exception e) { return e.Message; }
+        }
+
+        // Fundo branco -> transparente: só quando a imagem não tem transparência e a borda é quase toda branca.
+        // Apaga o branco ligado à borda e as zonas brancas grandes fechadas (o interior do arco de uns phones).
+        internal static void Cutout(Bitmap b)
+        {
+            int W = b.Width, H = b.Height;
+            var data = b.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+            var px = new int[W * H];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, px, 0, px.Length);
+            try
+            {
+                foreach (int c in px) if (((c >> 24) & 0xFF) < 250) return;   // já tem transparência: fica como está
+                Func<int, bool> white = delegate (int c) { return Math.Min(Math.Min((c >> 16) & 0xFF, (c >> 8) & 0xFF), c & 0xFF) >= 232; };
+                int border = 0, bw = 0;
+                for (int x = 0; x < W; x++) { border += 2; if (white(px[x])) bw++; if (white(px[(H - 1) * W + x])) bw++; }
+                for (int y = 0; y < H; y++) { border += 2; if (white(px[y * W])) bw++; if (white(px[y * W + W - 1])) bw++; }
+                if (bw < border * 0.9) return;   // fundo que não é branco: não mexe
+
+                var bg = new bool[W * H];
+                var seen = new bool[W * H];
+                var stack = new Stack<int>();
+                var comp = new List<int>();
+                int minEnclosed = Math.Max(40, W * H / 1000);
+                for (int start = 0; start < px.Length; start++)
+                {
+                    if (seen[start] || !white(px[start])) continue;
+                    comp.Clear(); stack.Push(start); seen[start] = true;
+                    bool touches = false;
+                    while (stack.Count > 0)
+                    {
+                        int i = stack.Pop(); comp.Add(i);
+                        int x = i % W, y = i / W;
+                        if (x == 0 || y == 0 || x == W - 1 || y == H - 1) touches = true;
+                        if (x > 0) Visit(i - 1, px, seen, stack, white);
+                        if (x < W - 1) Visit(i + 1, px, seen, stack, white);
+                        if (y > 0) Visit(i - W, px, seen, stack, white);
+                        if (y < H - 1) Visit(i + W, px, seen, stack, white);
+                    }
+                    if (touches || comp.Count >= minEnclosed) foreach (int i in comp) bg[i] = true;
+                }
+                for (int i = 0; i < px.Length; i++)
+                {
+                    if (bg[i]) { px[i] = 0; continue; }
+                    int x = i % W, y = i / W;
+                    bool edge = (x > 0 && bg[i - 1]) || (x < W - 1 && bg[i + 1]) || (y > 0 && bg[i - W]) || (y < H - 1 && bg[i + W]);
+                    if (!edge) continue;
+                    // borda: desfaz a mistura com o branco para não ficar um halo claro
+                    int c = px[i], r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, bl = c & 0xFF;
+                    float a = Math.Max(0f, Math.Min(1f, (255 - Math.Min(Math.Min(r, g), bl)) / 255f * 1.5f));
+                    if (a < 0.03f) { px[i] = 0; continue; }
+                    Func<int, int> un = delegate (int v) { return Math.Max(0, Math.Min(255, (int)((v - (1 - a) * 255) / a))); };
+                    px[i] = ((int)(a * 255) << 24) | (un(r) << 16) | (un(g) << 8) | un(bl);
+                }
+                System.Runtime.InteropServices.Marshal.Copy(px, 0, data.Scan0, px.Length);
+            }
+            finally { b.UnlockBits(data); }
+        }
+
+        static void Visit(int j, int[] px, bool[] seen, Stack<int> st, Func<int, bool> white)
+        {
+            if (!seen[j] && white(px[j])) { seen[j] = true; st.Push(j); }
+        }
+
+        // retângulo com tudo o que não é transparente
+        internal static Rectangle ContentBox(Bitmap b)
+        {
+            int x0 = b.Width, y0 = b.Height, x1 = -1, y1 = -1;
+            var data = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            var px = new int[b.Width * b.Height];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, px, 0, px.Length);
+            b.UnlockBits(data);
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 0; x < b.Width; x++)
+                    if (((px[y * b.Width + x] >> 24) & 0xFF) > 8) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+            return x1 < 0 ? Rectangle.Empty : Rectangle.FromLTRB(x0, y0, x1 + 1, y1 + 1);
         }
 
         public static void Release()

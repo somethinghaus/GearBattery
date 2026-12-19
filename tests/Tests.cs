@@ -210,5 +210,37 @@ namespace GearBattery.Tests
             for (int i = 0; i < 3; i++) rd.OnReport(Reply(0xFF, 0x00, 0x0B, 0x00));   // root: feature ausente (índice 0)
             Eq((byte)0x01, rd.DevIndex, "a cable device without battery must not replace the receiver");
         }
+
+        // ---------------------------------------------------------------- Fotos dos periféricos
+        static void T_Picture_WhiteBackgroundRemoved()
+        {
+            using (var b = new System.Drawing.Bitmap(200, 200))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(b))
+                {
+                    g.Clear(System.Drawing.Color.White);
+                    using (var pen = new System.Drawing.Pen(System.Drawing.Color.Black, 20)) g.DrawEllipse(pen, 30, 30, 140, 140);   // anel: interior branco fechado e grande
+                    g.FillRectangle(System.Drawing.Brushes.Black, 5, 90, 20, 20);
+                    g.FillRectangle(System.Drawing.Brushes.White, 12, 97, 4, 4);   // reflexo pequeno: fica
+                }
+                DeviceImages.Cutout(b);
+                True(b.GetPixel(2, 2).A == 0, "background corner becomes transparent");
+                True(b.GetPixel(100, 100).A == 0, "large enclosed white area becomes transparent");
+                True(b.GetPixel(100, 31).A == 255, "the device itself stays opaque");
+                True(b.GetPixel(13, 98).A == 255, "a small white highlight on the device is kept");
+                var box = DeviceImages.ContentBox(b);
+                True(box.Left <= 5 && box.Right >= 170, "content box covers the device");
+            }
+        }
+
+        static void T_Picture_DarkBackgroundUntouched()
+        {
+            using (var b = new System.Drawing.Bitmap(50, 50))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(b)) g.Clear(System.Drawing.Color.FromArgb(30, 30, 30));
+                DeviceImages.Cutout(b);
+                True(b.GetPixel(1, 1).A == 255, "a photo without a white background is left as it is");
+            }
+        }
     }
 }
