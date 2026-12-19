@@ -9,6 +9,7 @@ namespace GearBattery
         public static string FullyCharged = "fully charged";
         public static string FullIn = "full in {0}";        // {0}: tempo, ex. "~1 h 10"
         public static string Left = "{0} left";              // {0}: tempo, ex. "~14 h"
+        public static string Open = "Open GearBattery";
         public static string StartWithWindows = "Start with Windows";
         public static string LowBatteryAlert = "Low battery alert";
         public static string Below = "Below {0}%";

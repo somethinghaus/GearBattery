@@ -62,7 +62,7 @@ namespace GearBattery
     // ------------------------------------------------------------------ Ícones de linha (grelha 24×24)
     static class Glyphs
     {
-        static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
+        internal static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
         {
             var p = new GraphicsPath();
             float d = r * 2;
