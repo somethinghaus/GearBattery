@@ -511,10 +511,31 @@ namespace GearBattery
             else if (lvl != d.Level || chg != d.Charging || full != d.Full) History.Add(d.Key, 'C', d.Level, d.Charging || d.Full);
         }
 
+        readonly ChangeGate gate = new ChangeGate();
+
+        // só avisa a interface quando algo visível mudou (o headset responde a cada poucos segundos com o mesmo valor)
         void Set(Device d, DevState s)
         {
             d.State = s;
-            if (Changed != null) Changed();
+            if (gate.Changed(d) && Changed != null) Changed();
+        }
+    }
+
+    // lembra-se do último estado de cada aparelho; Changed é true só quando estado, nível ou carga mudam
+    class ChangeGate
+    {
+        readonly Dictionary<string, long> last = new Dictionary<string, long>();
+
+        public bool Changed(Device d)
+        {
+            long sig = ((long)d.State << 16) | ((long)(d.Level & 0xFF) << 8) | (d.Charging ? 2L : 0) | (d.Full ? 1L : 0);
+            lock (last)
+            {
+                long old;
+                if (last.TryGetValue(d.Key ?? "", out old) && old == sig) return false;
+                last[d.Key ?? ""] = sig;
+                return true;
+            }
         }
     }
 }

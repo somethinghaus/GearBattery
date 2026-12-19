@@ -457,5 +457,17 @@ namespace GearBattery.Tests
             Fresh(); Prefs.Language = "de"; Prefs.ResetForTest();
             Eq("", Prefs.Language, "reset: follow Windows again");
         }
+
+        static void T_ChangeGate_OnlyRealChanges()
+        {
+            var g = new ChangeGate();
+            var d = new Device { Key = "k", State = DevState.Ok, Level = 50 };
+            Eq(true, g.Changed(d), "first reading is news");
+            Eq(false, g.Changed(d), "same reading again: no redraw");
+            d.Level = 49; Eq(true, g.Changed(d), "level moved");
+            d.Charging = true; Eq(true, g.Changed(d), "started charging");
+            d.State = DevState.Sleep; Eq(true, g.Changed(d), "went to sleep");
+            Eq(false, g.Changed(d), "still asleep");
+        }
     }
 }
