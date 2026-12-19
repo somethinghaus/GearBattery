@@ -111,5 +111,57 @@ namespace GearBattery.Tests
             rd.OnReport(Reply(1, 6, 0x1B, 62, 0, 0));
             True(d.Connected, "connected after a battery reply"); Eq(62, d.Level, "level");
         }
+
+        // ---------------------------------------------------------------- Task 4
+        static Device Dev(string key, int level, DevState st, bool chg)
+        {
+            return new Device { Key = key, Name = key, Model = key, Level = level, State = st, Charging = chg };
+        }
+
+        static void T_Risk_Threshold()
+        {
+            int keep = Risk.Threshold; Risk.Threshold = 15;
+            try
+            {
+                True(Risk.IsAtRisk(Dev("a", 14, DevState.Ok, false)), "14 at risk");
+                True(!Risk.IsAtRisk(Dev("a", 15, DevState.Ok, false)), "15 not at risk");
+                True(!Risk.IsAtRisk(Dev("a", 9, DevState.Ok, true)), "charging not at risk");
+                True(!Risk.IsAtRisk(Dev("a", 5, DevState.Off, false)), "off not at risk");
+                Risk.Threshold = 5;
+                True(!Risk.IsAtRisk(Dev("a", 9, DevState.Ok, false)), "9 with threshold 5");
+                True(Risk.IsAtRisk(Dev("a", 4, DevState.Ok, false)), "4 with threshold 5");
+            }
+            finally { Risk.Threshold = keep; }
+        }
+
+        static void T_Rows_OnlyConnected()
+        {
+            var rows = Rows.Build(new[] { Dev("a", 50, DevState.Ok, false), Dev("b", 50, DevState.Off, false), Dev("c", 30, DevState.Ok, false) },
+                                  delegate (Device d) { return null; });
+            Eq(2, rows.Count, "count"); Eq("a", rows[0].Name, "first"); Eq("c", rows[1].Name, "second");
+        }
+
+        static void T_Rows_Detail()
+        {
+            var d = Dev("a", 50, DevState.Ok, false);
+            Eq("~3 h restantes", Rows.Build(new[] { d }, delegate (Device x) { return "~3 h restantes"; })[0].Detail, "estimate");
+            Eq("a aprender…", Rows.Build(new[] { d }, delegate (Device x) { return "a aprender o consumo"; })[0].Detail, "learning");
+            Eq("a aprender…", Rows.Build(new[] { d }, delegate (Device x) { return null; })[0].Detail, "null");
+            d.Full = true;
+            Eq("carga completa", Rows.Build(new[] { d }, delegate (Device x) { return null; })[0].Detail, "full");
+        }
+
+        static void T_Rows_Accent()
+        {
+            int keep = Risk.Threshold; Risk.Threshold = 15;
+            try
+            {
+                Func<Device, string> e = delegate (Device x) { return null; };
+                Eq(Accent.Charging, Rows.Build(new[] { Dev("a", 9, DevState.Ok, true) }, e)[0].Accent, "charging");
+                Eq(Accent.Risk, Rows.Build(new[] { Dev("a", 9, DevState.Ok, false) }, e)[0].Accent, "risk");
+                Eq(Accent.Normal, Rows.Build(new[] { Dev("a", 60, DevState.Ok, false) }, e)[0].Accent, "normal");
+            }
+            finally { Risk.Threshold = keep; }
+        }
     }
 }
