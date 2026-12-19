@@ -44,6 +44,7 @@ namespace GearBattery
             ui = new WindowsFormsSynchronizationContext();
             SynchronizationContext.SetSynchronizationContext(ui);
             Risk.Load();
+            if (!demo) MigrateAutostart();
             msg = new MessageWindow(delegate { mon.RetryOpen(); });
 
             tray = new NotifyIcon { Text = AppName };
@@ -142,6 +143,22 @@ namespace GearBattery
             m.Opened += delegate { Native.RoundAndTint(m.Handle, t.Dark, t.Stroke); };
             m.Closed += delegate { Native.TrimMemory(); };
             return m;
+        }
+
+        // uma vez: a v1 (BatteryTray) arrancava com o Windows; passa a arrancar o GearBattery no lugar dela
+        static void MigrateAutostart()
+        {
+            try
+            {
+                bool had = false;
+                using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                    if (k != null && k.GetValue("BatteryTray") != null) { k.DeleteValue("BatteryTray"); had = true; }
+                string lnk = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "BatteryTray.lnk");
+                if (System.IO.File.Exists(lnk)) { System.IO.File.Delete(lnk); had = true; }
+                if (had && !AutostartEnabled()) ToggleAutostart();
+                if (had) Log("autostart moved from BatteryTray to GearBattery");
+            }
+            catch (Exception e) { Log("autostart migration failed: " + e.Message); }
         }
 
         static bool AutostartEnabled()
