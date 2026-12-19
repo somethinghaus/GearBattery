@@ -55,6 +55,24 @@ namespace GearBattery
             return Parse(text);
         }
 
+        // os mesmos {0}, {1}… (uma tradução com {2} a mais rebentava o string.Format)
+        public static bool SamePlaceholders(string english, string other)
+        {
+            if (other == null) return false;
+            var a = Marks(english); var b = Marks(other);
+            if (a.Count != b.Count) return false;
+            foreach (var m in a) if (!b.Contains(m)) return false;
+            try { string.Format(other, "a", "b", "c", "d"); } catch (FormatException) { return false; }
+            return true;
+        }
+
+        static HashSet<string> Marks(string s)
+        {
+            var r = new HashSet<string>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(s ?? "", @"\{\d+[^}]*\}")) r.Add(m.Value);
+            return r;
+        }
+
         public static Dictionary<string, string> Parse(string text)
         {
             var d = new Dictionary<string, string>();
@@ -101,7 +119,7 @@ namespace GearBattery
             foreach (var e in english) Set(e.Key, e.Value);
             if (code != "en-US")
                 foreach (var e in Read(code))
-                    if (english.ContainsKey(e.Key)) Set(e.Key, e.Value);
+                    if (english.ContainsKey(e.Key) && SamePlaceholders(english[e.Key], e.Value)) Set(e.Key, e.Value);
             Active = code;
         }
 

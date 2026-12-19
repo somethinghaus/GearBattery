@@ -1,3 +1,4 @@
+#if DEVTOOLS   // só nas versões de desenvolvimento (build.cmd dev); o exe publicado não as tem
 // --langcheck <pasta>: para cada língua, abre as definições e o popup e verifica que nenhum texto
 // fica cortado, por cima de outro ou sem espaço; grava imagens para rever. Escreve PASS/FAIL por linha.
 using System;
@@ -98,3 +99,4 @@ namespace GearBattery
         }
     }
 }
+#endif

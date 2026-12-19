@@ -41,6 +41,7 @@ namespace GearBattery
         LogoState shownState = (LogoState)(-1);
         bool shownLight;
         int shownSize;
+        internal static string UiTestOut;   // só nas versões de desenvolvimento (--uitest)
         readonly System.Windows.Forms.Timer remindLater = new System.Windows.Forms.Timer { Interval = 60000 };   // só corre com um lembrete à espera
         internal readonly List<string> sentReminders = new List<string>();
         internal static bool MenuNow, SettingsNow;
@@ -86,7 +87,9 @@ namespace GearBattery
             tray.Visible = true;
             ui.Post(delegate { TryRemind(); }, null);
             if (!demo) mon.Start();
+#if DEVTOOLS
             if (UiTestOut != null) { ui.Post(delegate { RunUiTest(); }, null); return; }
+#endif
             if (openNow) { Popup.StayOpen = true; ui.Post(delegate { TogglePopup(); }, null); }   // --open: abre o popup logo (para rever o desenho)
             if (MenuNow) ui.Post(delegate   // --menu: abre o menu do botão direito (para rever o desenho)
             {
@@ -279,7 +282,9 @@ namespace GearBattery
             if (args.Length > 2 && args[0] == "--import")   // --import <chave> <imagem>: o mesmo que o menu "Device pictures"
             { string err = DeviceImages.Import(args[1], args[2]); if (err != null) Console.Error.WriteLine(err); return; }
             if (args.Length > 1 && args[0] == "--preview") { Preview.Popups(args[1]); return; }      // popups em PNG
+#if DEVTOOLS
             if (args.Length > 1 && args[0] == "--langcheck") { Environment.ExitCode = LangCheck.Run(args[1]); return; }   // todas as línguas
+#endif
             if (args.Length > 1 && args[0] == "--check")   // diagnóstico: escreve o estado num ficheiro
             {
                 var m = new Monitor(); m.History.ReadOnly = true; m.Start();
@@ -290,7 +295,9 @@ namespace GearBattery
                 System.IO.File.WriteAllText(args[1], sb.ToString());
                 return;
             }
+#if DEVTOOLS
             if (args.Length > 1 && args[0] == "--uitest") { UiTestOut = args[1]; args = new[] { "--demo" }; }
+#endif
             bool created;
             using (var mutex = new Mutex(true, @"Local\GearBattery", out created))
             {

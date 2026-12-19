@@ -35,7 +35,7 @@ namespace GearBattery
 
         internal static void ResetForTest() { reminded.Clear(); toldFull.Clear(); }
 
-        static bool IsFull(Device d) { return Prefs.Visible(d) && d.Charging && (d.Full || d.Level >= 100); }
+        static bool IsFull(Device d) { return Prefs.Visible(d) && (d.Full || (d.Charging && d.Level >= 100)); }
 
         // carregado a 100% com o cabo ligado: diz uma vez por carga (para desligar o cabo)
         public static List<Device> FullDue(IEnumerable<Device> devices, bool gaming)
@@ -45,7 +45,7 @@ namespace GearBattery
             {
                 bool done;
                 toldFull.TryGetValue(d.Key, out done);
-                if (!d.Charging) { toldFull[d.Key] = false; continue; }
+                if (!d.Charging && !d.Full) { toldFull[d.Key] = false; continue; }   // cabo desligado: a próxima carga volta a avisar
                 if (!IsFull(d) || done || !Prefs.NotifyFull || gaming) continue;
                 toldFull[d.Key] = true;
                 due.Add(d);
@@ -64,7 +64,7 @@ namespace GearBattery
                 reminded.TryGetValue(d.Key, out done);
                 if (!Risk.IsAtRisk(d))
                 {
-                    if (done && (d.Charging || d.Full || d.Level >= Risk.Threshold + Rearm)) reminded[d.Key] = false;
+                    if (done && (d.Charging || d.Full || d.Level >= Risk.ThresholdFor(d) + Rearm)) reminded[d.Key] = false;
                     continue;
                 }
                 if (done || !Enabled || gaming) continue;

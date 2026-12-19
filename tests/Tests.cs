@@ -469,5 +469,82 @@ namespace GearBattery.Tests
             d.State = DevState.Sleep; Eq(true, g.Changed(d), "went to sleep");
             Eq(false, g.Changed(d), "still asleep");
         }
+
+        // ---------------------------------------------------------------- Revisão final
+        static void T_Review_FullAsTheReadersReportIt()
+        {
+            Fresh();
+            var d = Dev("lg-sl2", 100); d.Charging = false; d.Full = true;   // é assim que os leitores dizem "cheio"
+            Eq(1, Reminder.FullDue(new[] { d }, false).Count, "full with the cable in: tell once");
+            d.Charging = true; d.Full = false;
+            Eq(0, Reminder.FullDue(new[] { d }, false).Count, "charger flips back to charging at 100: no repeat");
+            d.Charging = false; d.Full = true;
+            Eq(0, Reminder.FullDue(new[] { d }, false).Count, "and back to full: still no repeat");
+            d.Charging = false; d.Full = false; d.Level = 97; Reminder.FullDue(new[] { d }, false);
+            d.Full = true; d.Level = 100;
+            Eq(1, Reminder.FullDue(new[] { d }, false).Count, "unplugged and charged again: tell again");
+        }
+
+        static void T_Review_SettingsRebuildFreesTheOldPage()
+        {
+            var host = new SettingsHost
+            {
+                Devices = delegate { return new List<Device>(); }, AutostartOn = delegate { return false; },
+                ToggleAutostart = delegate { }, Changed = delegate { }, ThemeChanged = delegate { },
+                ChoosePicture = delegate { }, SetHotkey = delegate { return true; }, PauseHotkey = delegate { }
+            };
+            SettingsWindow.Show(host);
+            var w = SettingsWindow.Current;
+            var old = w.Controls[0];
+            w.RebuildForTest();
+            True(old.IsDisposed, "the previous page and its fonts are released");
+            w.Close(); w.Dispose();
+        }
+
+        static void T_Review_BigPictureIsScaledFirst()
+        {
+            using (var big = new System.Drawing.Bitmap(4000, 3000))
+            using (var small = DeviceImages.Shrink(big, 1024))
+            {
+                True(small.Width <= 1024 && small.Height <= 1024, "work on at most 1024 px");
+                Eq(4 * small.Height / 3, small.Width, "keeps the shape");
+            }
+            using (var tiny = new System.Drawing.Bitmap(300, 200))
+            using (var same = DeviceImages.Shrink(tiny, 1024)) Eq(300, same.Width, "small pictures untouched");
+        }
+
+        static void T_Review_SilentWiredDeviceFallsBackToReceiver()
+        {
+            var d = new Device { Key = "lg-sl2" };
+            var rd = Reader(d);
+            rd.BeginWiredProbeForTest();
+            rd.AgeQueryForTest(3);
+            rd.CheckTimeout();
+            Eq((byte)0x01, rd.DevIndex, "a cable device that never answers must not hide the receiver");
+        }
+
+        static void T_Review_BadHistoryLineSkipped()
+        {
+            Eq(null, History.ParseLine("lg-sl2,2026-12-0"), "half-written line");
+            Eq(null, History.ParseLine("lg-sl2,2026-12-01T10:00:00,abc,C,1"), "not a number");
+            Eq(null, History.ParseLine("lg-sl2,2026-12-01T10:00:00,50,,1"), "empty kind");
+            True(History.ParseLine("lg-sl2,2026-12-01T10:00:00,50,C,1") != null, "good line kept");
+        }
+
+        static void T_Review_HidReportLengthBounded()
+        {
+            Eq(false, HidLink.UsableLength(0), "no input report");
+            Eq(true, HidLink.UsableLength(20), "HID++ long report");
+            Eq(true, HidLink.UsableLength(64), "vendor report");
+            Eq(false, HidLink.UsableLength(5000), "a device declaring a huge report is not opened");
+        }
+
+        static void T_Review_BrokenTranslationKeepsEnglish()
+        {
+            var en = Lang.English();
+            Eq(false, Lang.SamePlaceholders(en["Left"], "{1} left"), "wrong placeholder");
+            Eq(false, Lang.SamePlaceholders(en["Left"], "left"), "missing placeholder");
+            Eq(true, Lang.SamePlaceholders(en["Left"], "noch {0}"), "same placeholder");
+        }
     }
 }

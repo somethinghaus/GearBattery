@@ -118,3 +118,10 @@ To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the
   fell back to a taller font that touched the level bar: each now uses its own Windows UI font, with
   the brand and the percentages kept in Segoe. Translations were written by the developer's AI
   assistant and still need native speakers before launch.
+- **Release review.** Two fresh reviewers read the whole branch: one for code, one for security and
+  anti-cheat. Verdict: anti-cheat safe (no hooks, no handles to other processes, HID access only to
+  vendor collections, no network). They found six real problems, each fixed test-first: the
+  fully-charged notice never fired with real devices, the Settings window leaked handles on each
+  rebuild, a 12 MP photo import used ~200 MB, an unknown Logitech cable device could hide the mouse
+  for good, one corrupt history line dropped the rest, and a device-declared report length could
+  overflow the read buffer. The test tools, which fake keystrokes, no longer ship in the release exe.

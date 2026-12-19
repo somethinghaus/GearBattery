@@ -1,3 +1,4 @@
+#if DEVTOOLS   // só nas versões de desenvolvimento (build.cmd dev); o exe publicado não as tem
 // --uitest <ficheiro>: corre a app em modo demo e testa a interação real das janelas
 // (abrir, segundo clique, Esc, clicar fora, desligar com o popup aberto, alerta, menu). Escreve PASS/FAIL por linha.
 using System;
@@ -12,7 +13,6 @@ namespace GearBattery
     {
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
-        internal static string UiTestOut;
         readonly List<string> log = new List<string>();
         int fails;
 
@@ -181,3 +181,4 @@ namespace GearBattery
         }
     }
 }
+#endif

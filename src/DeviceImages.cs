@@ -65,15 +65,19 @@ namespace GearBattery
         // num quadrado de 128 e guarda como <chave>.png. Devolve null se correu bem, ou a razão do erro.
         public static string Import(string key, string file)
         {
+            // a chave vira nome de ficheiro: só letras, algarismos e hífen (nada de ..\ nem caminhos)
+            if (string.IsNullOrEmpty(key) || !System.Text.RegularExpressions.Regex.IsMatch(key, "^[a-z0-9-]{1,40}$")) return Strings.PictureNoDevice;
             try
             {
                 if (new System.IO.FileInfo(file).Length > 20 * 1024 * 1024) return Strings.PictureTooLarge;
                 Bitmap src;
                 using (var ms = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
-                using (var img = Image.FromStream(ms))
+                using (var img = Image.FromStream(ms, false, false))
                 {
-                    src = new Bitmap(img.Width, img.Height, PixelFormat.Format32bppArgb);
-                    using (var g = Graphics.FromImage(src)) g.DrawImage(img, 0, 0, img.Width, img.Height);
+                    if (img is System.Drawing.Imaging.Metafile) return Strings.PictureUnreadable;   // só imagens de píxeis
+                    if ((long)img.Width * img.Height > 100L * 1000 * 1000) return Strings.PictureTooLarge;
+                    Upright(img);
+                    src = Shrink(img, 1024);
                 }
                 using (src)
                 {
@@ -97,6 +101,7 @@ namespace GearBattery
                     }
                 }
                 Release();
+                GC.Collect();   // as cópias grandes ficam na memória de objetos grandes até uma recolha completa
                 return null;
             }
             catch (OutOfMemoryException) { return Strings.PictureUnreadable; }
@@ -106,6 +111,34 @@ namespace GearBattery
 
         // Fundo branco -> transparente: só quando a imagem não tem transparência e a borda é quase toda branca.
         // Apaga o branco ligado à borda e as zonas brancas grandes fechadas (o interior do arco de uns phones).
+        // cópia com no máximo max px no lado maior (uma foto de telemóvel tem 12 MP e o resultado tem 128 px)
+        internal static Bitmap Shrink(Image b, int max)
+        {
+            double k = Math.Min(1.0, (double)max / Math.Max(b.Width, b.Height));
+            int w = Math.Max(1, (int)Math.Round(b.Width * k)), h = Math.Max(1, (int)Math.Round(b.Height * k));
+            var r = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(r))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.DrawImage(b, 0, 0, w, h);
+            }
+            return r;
+        }
+
+        // roda como a câmara indicou (EXIF 0x0112), senão as fotos de telemóvel entram deitadas
+        static void Upright(Image img)
+        {
+            try
+            {
+                if (Array.IndexOf(img.PropertyIdList, 0x0112) < 0) return;
+                int o = img.GetPropertyItem(0x0112).Value[0];
+                RotateFlipType t = o == 3 ? RotateFlipType.Rotate180FlipNone : o == 6 ? RotateFlipType.Rotate90FlipNone
+                                 : o == 8 ? RotateFlipType.Rotate270FlipNone : RotateFlipType.RotateNoneFlipNone;
+                if (t != RotateFlipType.RotateNoneFlipNone) img.RotateFlip(t);
+            }
+            catch { }
+        }
+
         internal static void Cutout(Bitmap b)
         {
             int W = b.Width, H = b.Height;

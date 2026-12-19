@@ -71,7 +71,9 @@ namespace GearBattery
             Native.DwmSetWindowAttribute(Handle, 35, ref cap, 4);    // barra de título da cor da página
 
             SuspendLayout();
+            var oldBody = body;
             Controls.Clear();
+            if (oldBody != null) oldBody.Dispose();
             Named.Clear();
             Tiles.Clear();
             body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = th.Bg };
@@ -154,6 +156,8 @@ namespace GearBattery
             Build();
             body.AutoScrollPosition = new Point(0, scroll);
         }
+
+        internal void RebuildForTest() { Rebuild(); }
 
         internal void ScrollTo(int y) { body.AutoScrollPosition = new Point(0, Math.Max(0, y)); }
 

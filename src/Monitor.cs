@@ -85,6 +85,10 @@ namespace GearBattery
     // e permite enviar pedidos. Volta a ligar sozinha quando o receiver é desligado e ligado.
     class HidLink
     {
+        // o tamanho do relatório é o que o aparelho declara: só abrimos os que cabem no buffer de leitura
+        internal const int MaxReport = 256;
+        internal static bool UsableLength(int n) { return n > 0 && n <= MaxReport; }
+
         readonly ushort vid, pid, page, usage;
         readonly string match;
         SafeFileHandle handle;
@@ -124,6 +128,7 @@ namespace GearBattery
                     var d = new Native.SP_DEVICE_INTERFACE_DATA(); d.cbSize = Marshal.SizeOf(d);
                     if (!Native.SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref d)) break;
                     int req; Native.SetupDiGetDeviceInterfaceDetailW(set, ref d, IntPtr.Zero, 0, out req, IntPtr.Zero);
+                    if (req < 8 || req > 4096) continue;   // aparelho retirado a meio da lista
                     IntPtr buf = Marshal.AllocHGlobal(req);
                     try
                     {
@@ -137,7 +142,7 @@ namespace GearBattery
                             if (h.IsInvalid) continue;
                             IntPtr pp; if (!Native.HidD_GetPreparsedData(h, out pp)) continue;
                             Native.HIDP_CAPS caps; Native.HidP_GetCaps(pp, out caps); Native.HidD_FreePreparsedData(pp);
-                            if (caps.UsagePage == page && (usage == 0 || caps.Usage == usage)) { inLen = caps.InputReportByteLength; outLen = caps.OutputReportByteLength; return path; }
+                            if (caps.UsagePage == page && (usage == 0 || caps.Usage == usage) && UsableLength(caps.InputReportByteLength) && caps.OutputReportByteLength <= MaxReport) { inLen = caps.InputReportByteLength; outLen = caps.OutputReportByteLength; return path; }
                         }
                     }
                     finally { Marshal.FreeHGlobal(buf); }
@@ -167,7 +172,7 @@ namespace GearBattery
         {
             var readEv = new ManualResetEvent(false);
             IntPtr ov = NewOverlapped(readEv);
-            IntPtr buf = Marshal.AllocHGlobal(256);
+            IntPtr buf = Marshal.AllocHGlobal(MaxReport);
             while (true)
             {
                 if (handle == null)
@@ -237,6 +242,17 @@ namespace GearBattery
     // instante conhecido. Troços partem-se em sessões novas, mudança de carga ou intervalos de mais de 4 h.
     class History
     {
+        // uma linha do histórico; null se estiver estragada (ex.: escrita a meio quando a luz foi abaixo)
+        internal static object ParseLine(string line)
+        {
+            var p = line.Split(',');
+            if (p.Length < 5 || p[3].Length == 0) return null;
+            DateTime t; int level;
+            if (!DateTime.TryParse(p[1], null, System.Globalization.DateTimeStyles.RoundtripKind, out t)) return null;
+            if (!int.TryParse(p[2], out level) || level < 0 || level > 100) return null;
+            return new Rec { Dev = MigrateKey(p[0]), T = t, Level = level, Kind = p[3][0], Chg = p[4] == "1" };
+        }
+
         struct Rec { public string Dev; public char Kind; public DateTime T; public int Level; public bool Chg; }
         readonly List<Rec> recs = new List<Rec>();
         readonly string path;
@@ -257,10 +273,9 @@ namespace GearBattery
                 DateTime cutoff = DateTime.Now.AddDays(-45);
                 foreach (var line in System.IO.File.ReadAllLines(path))
                 {
-                    var p = line.Split(',');
-                    if (p.Length < 5) continue;
-                    var r = new Rec { Dev = MigrateKey(p[0]), T = DateTime.Parse(p[1], null, System.Globalization.DateTimeStyles.RoundtripKind),
-                                      Level = int.Parse(p[2]), Kind = p[3][0], Chg = p[4] == "1" };
+                    object o = ParseLine(line);
+                    if (o == null) continue;
+                    var r = (Rec)o;
                     if (r.T > cutoff) recs.Add(r);
                 }
                 if (recs.Count > 4000) recs.RemoveRange(0, recs.Count - 4000);

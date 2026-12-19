@@ -102,10 +102,27 @@ namespace GearBattery
         // sem resposta em 2 s: o rato está desligado ou fora de alcance
         public void CheckTimeout()
         {
-            bool late;
-            lock (gate) late = asked > answered && (DateTime.Now - asked).TotalSeconds >= 2;
+            bool late, silentWired = false;
+            lock (gate)
+            {
+                late = asked > answered && (DateTime.Now - asked).TotalSeconds >= 2;
+                if (late && devIndex == 0xFF && battIndex == 0)
+                {
+                    // o aparelho Logitech do cabo não responde a HID++ 2.0 (recetor desconhecido, HID++ 1.0): usa o recetor
+                    wiredNoBattery = true; devIndex = 0x01; probe = -1; found[0] = found[1] = found[2] = 0;
+                    silentWired = true;
+                }
+            }
+            if (silentWired)
+            {
+                if (rx == null || !rx.Connected) { if (rx != null) SetState(DevState.NoReceiver); return; }
+                byte[] q = NextQuery(); if (q != null) rx.Send(q);
+                return;
+            }
             if (late && dev.State == DevState.Ok) SetState(DevState.Off);
         }
+
+        internal void AgeQueryForTest(int seconds) { lock (gate) asked = DateTime.Now.AddSeconds(-seconds); }
 
         internal void SetFeatureForTest(byte index, ushort feature) { battIndex = index; battFeature = feature; }
 
