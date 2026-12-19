@@ -56,7 +56,8 @@ namespace GearBattery
 
     static class Rows
     {
-        public const string Empty = "Nenhum periférico ligado";
+        public const string Empty = "No devices connected";
+        public const string Learning = "learning…";
 
         public static List<Row> Build(IEnumerable<Device> ds, Func<Device, string> estimate)
         {
@@ -64,8 +65,8 @@ namespace GearBattery
             foreach (var d in ds)
             {
                 if (!d.Connected) continue;
-                string e = d.Full ? "carga completa" : estimate(d);
-                if (e == null || e.StartsWith("a aprender")) e = "a aprender…";
+                string e = d.Full ? "fully charged" : estimate(d);
+                if (e == null) e = Learning;
                 rows.Add(new Row
                 {
                     Name = d.Name, Model = d.Model, Kind = d.Kind, Level = d.Level, Detail = e,

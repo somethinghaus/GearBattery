@@ -41,12 +41,12 @@ namespace GearBattery
             {
                 switch (State)
                 {
-                    case DevState.NoReceiver: return "Receiver não ligado";
-                    case DevState.Off: return IsMouse ? "Desligado" : "Desligados";
-                    case DevState.Sleep: return IsMouse ? "A dormir" : "Em repouso";
+                    case DevState.NoReceiver: return "Receiver not connected";
+                    case DevState.Off: return "Off";
+                    case DevState.Sleep: return "Asleep";
                 }
-                if (Full) return Model + " · carga completa";
-                if (Charging) return Model + " · a carregar";
+                if (Full) return Model + " · fully charged";
+                if (Charging) return Model + " · charging";
                 return Model;
             }
         }

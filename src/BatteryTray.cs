@@ -364,10 +364,10 @@ namespace GearBattery
             double cur, hist;
             Rates(d.Key, d.Charging, out cur, out hist);
             double rate = !double.IsNaN(cur) && !double.IsNaN(hist) ? (cur + hist) / 2 : !double.IsNaN(hist) ? hist : cur;
-            if (double.IsNaN(rate) || rate <= 0) return d.Charging ? "a aprender o carregamento" : "a aprender o consumo";
+            if (double.IsNaN(rate) || rate <= 0) return null;   // ainda sem dados: a linha mostra "learning…"
             double hours = (d.Charging ? 100 - d.Level : d.Level) / rate;
             string t = Fmt(hours);
-            return d.Charging ? "cheio em " + t : t + " restantes";
+            return d.Charging ? "full in " + t : t + " left";
         }
 
         static string Fmt(double h)
@@ -383,10 +383,10 @@ namespace GearBattery
     class Monitor
     {
         public readonly History History = new History();
-        public readonly Device Mouse = new Device { Key = "aula-x5", Name = "Rato", Model = "AULA X5 Ultra", IsMouse = true };
-        public readonly Device Headset = new Device { Key = "mchose-v9", Name = "Phones", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset };
+        public readonly Device Mouse = new Device { Key = "aula-x5", Name = "Mouse", Model = "AULA X5 Ultra", IsMouse = true };
+        public readonly Device Headset = new Device { Key = "mchose-v9", Name = "Headset", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset };
         public readonly List<Device> Devices = new List<Device>();
-        public readonly Device Logitech = new Device { Key = "lg-sl2", Name = "Rato", Model = "PRO X SUPERLIGHT 2", Kind = DeviceKind.Mouse };
+        public readonly Device Logitech = new Device { Key = "lg-sl2", Name = "Mouse", Model = "PRO X SUPERLIGHT 2", Kind = DeviceKind.Mouse };
         readonly LogitechReader logi;
         public Monitor()
         {

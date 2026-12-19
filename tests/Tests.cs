@@ -144,11 +144,10 @@ namespace GearBattery.Tests
         static void T_Rows_Detail()
         {
             var d = Dev("a", 50, DevState.Ok, false);
-            Eq("~3 h restantes", Rows.Build(new[] { d }, delegate (Device x) { return "~3 h restantes"; })[0].Detail, "estimate");
-            Eq("a aprender…", Rows.Build(new[] { d }, delegate (Device x) { return "a aprender o consumo"; })[0].Detail, "learning");
-            Eq("a aprender…", Rows.Build(new[] { d }, delegate (Device x) { return null; })[0].Detail, "null");
+            Eq("~3 h left", Rows.Build(new[] { d }, delegate (Device x) { return "~3 h left"; })[0].Detail, "estimate");
+                        Eq("learning…", Rows.Build(new[] { d }, delegate (Device x) { return null; })[0].Detail, "null");
             d.Full = true;
-            Eq("carga completa", Rows.Build(new[] { d }, delegate (Device x) { return null; })[0].Detail, "full");
+            Eq("fully charged", Rows.Build(new[] { d }, delegate (Device x) { return null; })[0].Detail, "full");
         }
 
         static void T_Rows_Accent()
