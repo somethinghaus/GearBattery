@@ -13,6 +13,8 @@ namespace GearBattery
     {
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
 
+        internal static bool Off;   // imagens do README: só os ícones de origem, nunca as fotos de quem corre
+
         public static string Folder
         {
             get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GearBattery\\devices"); }
@@ -21,7 +23,7 @@ namespace GearBattery
         // imagem já reduzida a px×px (qualidade alta), ou null se o utilizador não tiver posto nenhuma
         public static Bitmap Get(string key, int px)
         {
-            if (string.IsNullOrEmpty(key)) return null;
+            if (string.IsNullOrEmpty(key) || Off) return null;
             string id = key + "@" + px;
             Bitmap b;
             if (cache.TryGetValue(id, out b)) return b;

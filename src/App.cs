@@ -278,6 +278,9 @@ namespace GearBattery
         [STAThread]
         static void Main(string[] args)
         {
+#if DEVTOOLS
+            if (args.Length > 1 && args[0] == "--readme") { ReadmeShots.Write(args[1]); return; }
+#endif
             if (args.Length > 1 && args[0] == "--icons") { Logo.WriteSheet(args[1]); return; }        // ícones da tray em PNG
             if (args.Length > 2 && args[0] == "--import")   // --import <chave> <imagem>: o mesmo que o menu "Device pictures"
             { string err = DeviceImages.Import(args[1], args[2]); if (err != null) Console.Error.WriteLine(err); return; }

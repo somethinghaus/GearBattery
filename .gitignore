@@ -2,3 +2,4 @@
 *.png
 *.jpg
 .impeccable/
+!docs/assets/*.png
