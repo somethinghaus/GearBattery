@@ -11,6 +11,7 @@ namespace GearBattery
         const string Key = @"Software\GearBattery", Value = "RemindCharge";
         const int Rearm = 5;                  // só volta a avisar depois de carregar ou de subir 5 pontos acima do limite
         static readonly Dictionary<string, bool> reminded = new Dictionary<string, bool>();
+        static readonly Dictionary<string, bool> toldFull = new Dictionary<string, bool>();
 
         public static void Load()
         {
@@ -32,7 +33,25 @@ namespace GearBattery
             catch { }
         }
 
-        internal static void ResetForTest() { reminded.Clear(); }
+        internal static void ResetForTest() { reminded.Clear(); toldFull.Clear(); }
+
+        static bool IsFull(Device d) { return Prefs.Visible(d) && d.Charging && (d.Full || d.Level >= 100); }
+
+        // carregado a 100% com o cabo ligado: diz uma vez por carga (para desligar o cabo)
+        public static List<Device> FullDue(IEnumerable<Device> devices, bool gaming)
+        {
+            var due = new List<Device>();
+            foreach (var d in devices)
+            {
+                bool done;
+                toldFull.TryGetValue(d.Key, out done);
+                if (!d.Charging) { toldFull[d.Key] = false; continue; }
+                if (!IsFull(d) || done || !Prefs.NotifyFull || gaming) continue;
+                toldFull[d.Key] = true;
+                due.Add(d);
+            }
+            return due;
+        }
 
         // os dispositivos a lembrar agora (e marca-os); com um jogo à frente não devolve nenhum
         public static List<Device> Due(IEnumerable<Device> devices, bool gaming)
@@ -58,12 +77,13 @@ namespace GearBattery
         // há um lembrete à espera (para voltar a ver quando o jogo fechar)
         public static bool Pending(IEnumerable<Device> devices)
         {
-            if (!Enabled) return false;
             foreach (var d in devices)
             {
                 bool done;
                 reminded.TryGetValue(d.Key, out done);
-                if (!done && Risk.IsAtRisk(d)) return true;
+                if (Enabled && !done && Risk.IsAtRisk(d)) return true;
+                toldFull.TryGetValue(d.Key, out done);
+                if (Prefs.NotifyFull && !done && IsFull(d)) return true;
             }
             return false;
         }

@@ -87,3 +87,20 @@ To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the
 
 - Brainstorm → written design → implementation plan with 7 tasks → test-first implementation, one commit per task → independent final code review.
 - Tools: superpowers (brainstorming, planning, TDD), impeccable and taste skills for design critique, a Figma-like canvas for the identity boards.
+
+## Settings, reminders and the menu (19 Dec)
+
+- **Charge reminder.** The owner asked for a nudge to charge "when I'm not playing". It is one silent
+  Windows notification per discharge, held while anything is full screen (the shell's own
+  "user is busy" state plus a full-monitor window check, both read-only desktop queries, so nothing
+  touches a game process). A first build showed nothing: Windows rejects the notice if it is sent
+  before the tray icon exists. Found from the API's return value, fixed by sending it after.
+- **Device icons.** Hand-drawn glyphs read as amateur; outlined system icons read as unfinished
+  next to the photos. Final set: filled Material Symbols (Apache 2.0, credited in NOTICE), drawn
+  from their SVG paths by a ~100-line parser, so they stay vector-sharp at every scale.
+- **Right-click menu.** The stock WinForms menu (text sitting high, black triangles, square
+  highlight) was replaced by a Windows 11 style renderer, then cut down to Open, Settings, Quit.
+- **Settings window.** The owner wanted renaming and more options, and expects non-gamers to use the
+  app. A menu could not hold it, so: one Windows 11 style page, changes apply at once. Per device:
+  name, picture, own alert level, show/hide. General: theme, time estimates, alerts, "tell me when
+  fully charged". About and Reset. The window exists only while open, to keep the app at a few MB.

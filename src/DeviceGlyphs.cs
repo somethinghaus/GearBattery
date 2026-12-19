@@ -29,6 +29,23 @@ namespace GearBattery
         public static void Draw(Graphics g, DeviceKind kind, Color c, Color back, Rectangle r, float px) { Fill(g, For(kind), c, r, px); }
         public static void DrawBolt(Graphics g, Color c, Color back, Rectangle r, float px) { Fill(g, Bolt, c, r, px); }
 
+        // engrenagem das definições: a do próprio Windows (Segoe Fluent Icons / MDL2), como nas apps do sistema
+        public static void DrawSettings(Graphics g, Color c, Rectangle r, float px)
+        {
+            foreach (var n in new[] { "Segoe Fluent Icons", "Segoe MDL2 Assets" })
+                using (var f = new Font(n, px, GraphicsUnit.Pixel))
+                    if (string.Equals(f.Name, n, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        var st = g.Save();
+                        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                        using (var b = new SolidBrush(c))
+                        using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                            g.DrawString("\uE713", f, b, r, sf);
+                        g.Restore(st);
+                        return;
+                    }
+        }
+
         static void Fill(Graphics g, string d, Color c, Rectangle r, float px)
         {
             var st = g.Save();

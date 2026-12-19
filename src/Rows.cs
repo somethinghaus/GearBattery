@@ -36,7 +36,13 @@ namespace GearBattery
 
         public static bool IsAtRisk(Device d)
         {
-            return d.Connected && !d.Charging && !d.Full && d.Level < Threshold;
+            return Prefs.Visible(d) && !d.Charging && !d.Full && d.Level < ThresholdFor(d);
+        }
+
+        public static int ThresholdFor(Device d)
+        {
+            int own = Prefs.Device(d.Key).Threshold;
+            return own > 0 ? own : Threshold;
         }
 
         public static bool Any(IEnumerable<Device> ds)
@@ -62,12 +68,14 @@ namespace GearBattery
             var rows = new List<Row>();
             foreach (var d in ds)
             {
-                if (!d.Connected) continue;
-                string e = d.Full ? Strings.FullyCharged : estimate(d);
-                if (e == null) e = Strings.Learning;
+                if (!Prefs.Visible(d)) continue;
+                string e;
+                if (d.Full) e = Strings.FullyCharged;
+                else if (!Prefs.ShowTimes) e = d.Charging ? Strings.Charging : "";
+                else e = estimate(d) ?? Strings.Learning;
                 rows.Add(new Row
                 {
-                    Key = d.Key, Name = d.Name, Model = d.Model, Kind = d.Kind, Level = d.Level, Detail = e,
+                    Key = d.Key, Name = d.Name, Model = Prefs.DisplayName(d), Kind = d.Kind, Level = d.Level, Detail = e,
                     Accent = d.Charging ? Accent.Charging : Risk.IsAtRisk(d) ? Accent.Risk : Accent.Normal
                 });
             }

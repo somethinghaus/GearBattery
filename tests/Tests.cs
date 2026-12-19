@@ -289,5 +289,76 @@ namespace GearBattery.Tests
             Eq(0, Reminder.Due(new[] { Low(5) }, false).Count, "switched off in the menu: no reminder");
             Reminder.Enabled = true;
         }
+
+        // ---------------------------------------------------------------- Definições por dispositivo e gerais
+        static Device Dev(string key, int lvl) { return new Device { Key = key, Model = key.ToUpper(), State = DevState.Ok, Level = lvl }; }
+        static Func<Device, string> NoEstimate = delegate { return "~1 h"; };
+
+        static void Fresh() { Prefs.ResetForTest(); Risk.Threshold = 10; Reminder.Enabled = true; Reminder.ResetForTest(); }
+
+        static void T_Prefs_RenameShownEverywhere()
+        {
+            Fresh();
+            var d = Dev("lg-sl2", 50);
+            Eq("LG-SL2", Prefs.DisplayName(d), "no name: model");
+            Prefs.Device("lg-sl2").Name = "Desk mouse";
+            Eq("Desk mouse", Prefs.DisplayName(d), "renamed");
+            Eq("Desk mouse", Rows.Build(new[] { d }, NoEstimate)[0].Model, "popup row uses the new name");
+            Prefs.Device("lg-sl2").Name = "   ";
+            Eq("LG-SL2", Prefs.DisplayName(d), "blank name falls back to the model");
+        }
+
+        static void T_Prefs_HiddenDeviceIsSilent()
+        {
+            Fresh();
+            var d = Dev("aula-x5", 5);
+            Prefs.Device("aula-x5").Hidden = true;
+            Eq(0, Rows.Build(new[] { d }, NoEstimate).Count, "hidden: not in the popup");
+            True(!Risk.Any(new[] { d }), "hidden: never turns the icon red");
+            Eq(0, Reminder.Due(new[] { d }, false).Count, "hidden: no reminder");
+        }
+
+        static void T_Prefs_OwnThresholdWins()
+        {
+            Fresh();
+            var a = Dev("lg-sl2", 15); var b = Dev("mchose-v9", 15);
+            Prefs.Device("lg-sl2").Threshold = 20;
+            True(Risk.IsAtRisk(a), "own 20% alert: 15% is low");
+            True(!Risk.IsAtRisk(b), "general 10% alert: 15% is fine");
+        }
+
+        static void T_Prefs_TimesOff()
+        {
+            Fresh();
+            Prefs.ShowTimes = false;
+            var a = Dev("lg-sl2", 50); var c = Dev("mchose-v9", 40); c.Charging = true;
+            var rows = Rows.Build(new Device[] { a, c }, NoEstimate);
+            Eq("", rows[0].Detail, "times off: no estimate");
+            Eq(Strings.Charging, rows[1].Detail, "times off: just 'charging'");
+            Prefs.ShowTimes = true;
+        }
+
+        static void T_Full_OncePerCharge()
+        {
+            Fresh();
+            var d = Dev("mchose-v9", 100); d.Charging = true; d.Full = true;
+            Eq(1, Reminder.FullDue(new[] { d }, false).Count, "full while plugged in: tell once");
+            Eq(0, Reminder.FullDue(new[] { d }, false).Count, "only once");
+            d.Charging = false; d.Full = false; d.Level = 98; Reminder.FullDue(new[] { d }, false);
+            d.Charging = true; d.Full = true; d.Level = 100;
+            Eq(1, Reminder.FullDue(new[] { d }, false).Count, "next charge: tell again");
+        }
+
+        static void T_Full_WaitsAndCanBeOff()
+        {
+            Fresh();
+            var d = Dev("mchose-v9", 100); d.Charging = true; d.Full = true;
+            Eq(0, Reminder.FullDue(new[] { d }, true).Count, "never while a game is in front");
+            True(Reminder.Pending(new[] { d }), "kept for later");
+            Eq(1, Reminder.FullDue(new[] { d }, false).Count, "after the game");
+            Fresh(); Prefs.NotifyFull = false;
+            Eq(0, Reminder.FullDue(new[] { d }, false).Count, "switched off");
+            Prefs.NotifyFull = true;
+        }
     }
 }

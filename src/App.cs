@@ -28,6 +28,7 @@ namespace GearBattery
 
     partial class App : ApplicationContext
     {
+        public const string Version = "2.0.0";
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", AppName = "GearBattery";
         readonly Monitor mon = new Monitor();
         readonly NotifyIcon tray;
@@ -40,7 +41,7 @@ namespace GearBattery
         int shownSize;
         readonly System.Windows.Forms.Timer remindLater = new System.Windows.Forms.Timer { Interval = 60000 };   // só corre com um lembrete à espera
         internal readonly List<string> sentReminders = new List<string>();
-        internal static bool MenuNow;
+        internal static bool MenuNow, SettingsNow;
 
         public App(bool demo, bool openNow, bool low)
         {
@@ -48,6 +49,7 @@ namespace GearBattery
             SynchronizationContext.SetSynchronizationContext(ui);
             Risk.Load();
             Reminder.Load();
+            Prefs.Load();
             if (!demo) MigrateAutostart();
             // o Windows manda os avisos de dispositivos em rajada: junta-os e procura uma só vez
             var devTimer = new System.Windows.Forms.Timer { Interval = 400 };
@@ -60,7 +62,7 @@ namespace GearBattery
             tray.MouseUp += delegate (object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) TogglePopup(); };
             SystemEvents.UserPreferenceChanged += delegate
             {
-                ui.Post(delegate { shownState = (LogoState)(-1); var old = menu; menu = BuildMenu(); tray.ContextMenuStrip = menu; if (old != null) old.Dispose(); UpdateUi(); if (popup != null && !popup.IsDisposed) popup.ThemeChanged(); }, null);
+                ui.Post(delegate { ApplyTheme(); }, null);
             };
             SystemEvents.DisplaySettingsChanged += delegate { ui.Post(delegate { shownState = (LogoState)(-1); UpdateUi(); }, null); };
             mon.Changed = delegate { ui.Post(delegate { UpdateUi(); }, null); };
@@ -73,19 +75,23 @@ namespace GearBattery
             }
             UpdateUi();
             remindLater.Tick += delegate { TryRemind(); };
+            Popup.SettingsRequested = delegate { OpenSettings(); };
             tray.BalloonTipClicked += delegate { if (popup == null || popup.IsDisposed) TogglePopup(); };
             tray.Visible = true;
             ui.Post(delegate { TryRemind(); }, null);
             if (!demo) mon.Start();
             if (UiTestOut != null) { ui.Post(delegate { RunUiTest(); }, null); return; }
             if (openNow) { Popup.StayOpen = true; ui.Post(delegate { TogglePopup(); }, null); }   // --open: abre o popup logo (para rever o desenho)
-            if (MenuNow) ui.Post(delegate   // --menu: abre o menu do botão direito e o submenu do alerta (para rever o desenho)
+            if (MenuNow) ui.Post(delegate   // --menu: abre o menu do botão direito (para rever o desenho)
             {
                 var wa = Screen.PrimaryScreen.WorkingArea;
                 menu.Show(new Point(wa.Right - 40, wa.Bottom - 4), ToolStripDropDownDirection.AboveLeft);
-                foreach (ToolStripItem it in menu.Items)
-                    if (it.Text == Strings.LowBatteryAlert) { ((ToolStripMenuItem)it).Select(); ((ToolStripMenuItem)it).ShowDropDown(); }
             }, null);
+            if (SettingsNow) ui.Post(delegate
+            {
+                OpenSettings();
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "--end") >= 0) SettingsWindow.Current.ScrollTo(int.MaxValue);   // --end: mostra o fundo da página
+            }, null);   // --settings: abre as definições
         }
 
         void TogglePopup()
@@ -125,9 +131,15 @@ namespace GearBattery
             bool gaming = Reminder.Pending(mon.Devices) && Notify.Gaming();
             foreach (var d in Reminder.Due(mon.Devices, gaming))
             {
-                string title = string.Format(Strings.ReminderTitle, d.Model, d.Level);
+                string title = string.Format(Strings.ReminderTitle, Prefs.DisplayName(d), d.Level);
                 sentReminders.Add(title);
                 if (UiTestOut == null) Notify.Silent(tray, title, Strings.ReminderText);
+            }
+            foreach (var d in Reminder.FullDue(mon.Devices, gaming))
+            {
+                string title = string.Format(Strings.FullTitle, Prefs.DisplayName(d));
+                sentReminders.Add(title);
+                if (UiTestOut == null) Notify.Silent(tray, title, Strings.FullText);
             }
             if (Reminder.Pending(mon.Devices)) { if (!remindLater.Enabled) remindLater.Start(); }
             else remindLater.Stop();
@@ -137,7 +149,7 @@ namespace GearBattery
         {
             var sb = new System.Text.StringBuilder(AppName);
             foreach (var d in mon.Devices)
-                if (d.Connected) sb.Append("\n" + d.Model + " " + d.Level + "%");
+                if (Prefs.Visible(d)) sb.Append("\n" + Prefs.DisplayName(d) + " " + d.Level + "%");
             string s = sb.ToString();
             return s.Length > 63 ? s.Substring(0, 63) : s;   // limite do NotifyIcon
         }
@@ -145,86 +157,47 @@ namespace GearBattery
         ContextMenuStrip BuildMenu()
         {
             Theme t = Theme.Current();
-            var r = new MenuRenderer(t);
             var m = new ContextMenuStrip();
-            MenuStyle.Apply(m, r);
-            Action<ToolStripMenuItem> sub = delegate (ToolStripMenuItem it)
-            {
-                MenuStyle.Apply((ToolStripDropDownMenu)it.DropDown, r);
-                it.DropDownOpened += delegate { Native.RoundAndTint(it.DropDown.Handle, t.Dark, t.Stroke); };
-            };
-
+            MenuStyle.Apply(m, new MenuRenderer(t));
+            m.ShowCheckMargin = false;
             var open = MenuStyle.Item(Strings.Open);
             open.Font = MenuStyle.Font(true);
             open.Click += delegate { if (popup == null || popup.IsDisposed) TogglePopup(); };
-
-            var auto = MenuStyle.Item(Strings.StartWithWindows);
-            auto.Click += delegate { ToggleAutostart(); };
-
-            var low = MenuStyle.Item(Strings.LowBatteryAlert);
-            sub(low);
-            foreach (int pct in Risk.Choices)
-            {
-                int p = pct;
-                var it = MenuStyle.Item(string.Format(Strings.Below, p));
-                it.Tag = p;
-                it.Click += delegate { Risk.Save(p); UpdateUi(); };
-                low.DropDownItems.Add(it);
-            }
-            low.DropDownItems.Add(new ToolStripSeparator());
-            var remind = MenuStyle.Item(Strings.RemindMe);
-            remind.Click += delegate { Reminder.Save(!Reminder.Enabled); UpdateUi(); };
-            low.DropDownItems.Add(remind);
-            low.DropDownOpening += delegate
-            {
-                foreach (ToolStripItem it in low.DropDownItems)
-                {
-                    var mi = it as ToolStripMenuItem;
-                    if (mi == null) continue;
-                    if (mi.Tag is int) mi.Checked = (int)mi.Tag == Risk.Threshold;
-                    else mi.Checked = Reminder.Enabled;
-                }
-            };
-
-            // fotos dos periféricos: um submenu por dispositivo ligado, com "Escolher imagem…" e "Ícone padrão"
-            var pics = MenuStyle.Item(Strings.DevicePictures);
-            sub(pics);
-            pics.DropDownItems.Add(MenuStyle.Item("-"));   // o menu só mostra a seta se tiver um item
-            pics.DropDownOpening += delegate
-            {
-                pics.DropDownItems.Clear();
-                foreach (var d in mon.Devices)
-                {
-                    if (!d.Connected) continue;
-                    var dev = d;
-                    var item = MenuStyle.Item(dev.Model);
-                    sub(item);
-                    var choose = MenuStyle.Item(Strings.ChoosePicture);
-                    choose.Click += delegate { ChoosePicture(dev); };
-                    var def = MenuStyle.Item(Strings.DefaultIcon);
-                    def.Enabled = DeviceImages.HasCustom(dev.Key);
-                    def.Click += delegate { DeviceImages.RemoveCustom(dev.Key); UpdateUi(); };
-                    item.DropDownItems.Add(choose);
-                    item.DropDownItems.Add(def);
-                    pics.DropDownItems.Add(item);
-                }
-                if (pics.DropDownItems.Count == 0) { var none = MenuStyle.Item(Strings.NoDevicesYet); none.Enabled = false; pics.DropDownItems.Add(none); }
-            };
-
+            var settings = MenuStyle.Item(Strings.SettingsMenu);
+            settings.Click += delegate { OpenSettings(); };
             var quit = MenuStyle.Item(Strings.Quit);
             quit.Click += delegate { tray.Visible = false; Application.Exit(); };
-
+            foreach (ToolStripMenuItem it in new[] { open, settings, quit }) it.Padding = new Padding(4, 7, 16, 7);
             m.Items.Add(open);
-            m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(auto);
-            m.Items.Add(low);
-            m.Items.Add(pics);
+            m.Items.Add(settings);
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(quit);
-            m.Opening += delegate { auto.Checked = AutostartEnabled(); };
             m.Opened += delegate { Native.RoundAndTint(m.Handle, t.Dark, t.Stroke); };
             m.Closed += delegate { Native.TrimMemory(); };
             return m;
+        }
+
+        internal void OpenSettings()
+        {
+            SettingsWindow.Show(new SettingsHost
+            {
+                Devices = delegate { return mon.Devices; },
+                AutostartOn = AutostartEnabled,
+                ToggleAutostart = ToggleAutostart,
+                Changed = delegate { UpdateUi(); if (popup != null && !popup.IsDisposed) popup.Refresh2(); },
+                ThemeChanged = ApplyTheme,
+                ChoosePicture = ChoosePicture,
+                Icon = tray.Icon
+            });
+        }
+
+        // o tema mudou (no Windows ou nas definições): refaz o menu, o ícone e o popup
+        void ApplyTheme()
+        {
+            shownState = (LogoState)(-1);
+            var old = menu; menu = BuildMenu(); tray.ContextMenuStrip = menu; if (old != null) old.Dispose();
+            UpdateUi();
+            if (popup != null && !popup.IsDisposed) popup.ThemeChanged();
         }
 
         void ChoosePicture(Device d)
@@ -310,6 +283,7 @@ namespace GearBattery
                 Application.ApplicationExit += delegate { Log("exit"); };
                 Log("start");
                 MenuNow = Array.IndexOf(args, "--menu") >= 0;
+                SettingsNow = Array.IndexOf(args, "--settings") >= 0;
                 Application.Run(new App(Array.IndexOf(args, "--demo") >= 0, Array.IndexOf(args, "--open") >= 0, Array.IndexOf(args, "--low") >= 0));
             }
         }
@@ -370,6 +344,7 @@ namespace GearBattery
             using (var g = Graphics.FromImage(bmp))
             {
                 Popup.Draw(g, k, th, rows, w);
+                Popup.DrawGear(g, k, th, w, false);
                 bmp.Save(System.IO.Path.Combine(dir, name));
             }
         }

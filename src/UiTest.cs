@@ -16,12 +16,15 @@ namespace GearBattery
         readonly List<string> log = new List<string>();
         int fails;
 
+        static void InvokeClick(Control c) { typeof(Control).GetMethod("OnClick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(c, new object[] { EventArgs.Empty }); }
+
         void Check(bool ok, string what) { log.Add((ok ? "PASS " : "FAIL ") + what); if (!ok) fails++; }
         bool Open { get { return popup != null && !popup.IsDisposed && popup.Visible; } }
 
         void RunUiTest()
         {
             int oldThreshold = Risk.Threshold;
+            string oldName = Prefs.Device("lg-sl2").Name; bool oldTimes = Prefs.ShowTimes;
             var work = Screen.PrimaryScreen.WorkingArea;
             var anchor = new Point(work.Right - 120, work.Bottom + 10);   // onde fica o ícone (na barra, em baixo à direita)
             var other = new Form { ShowInTaskbar = false, Size = new Size(120, 80), StartPosition = FormStartPosition.Manual, Location = new Point(10, 10) };
@@ -86,23 +89,47 @@ namespace GearBattery
                 },
                 delegate
                 {
-                    // menu: "Low battery alert" > "Below 5%"
-                    ToolStripMenuItem low = null;
-                    foreach (ToolStripItem it in menu.Items) if (it.Text == Strings.LowBatteryAlert) low = (ToolStripMenuItem)it;
-                    Check(low != null && low.DropDownItems.Count == Risk.Choices.Length + 2, "submenu do alerta com " + Risk.Choices.Length + " limites e o lembrete");
-                    if (low == null) return;
-                    foreach (ToolStripItem it in low.DropDownItems) if (it.Text == string.Format(Strings.Below, 5)) it.PerformClick();
-                    Check(Risk.Threshold == 5, "escolher 5% grava o limite");
-                    Check(shownState == LogoState.Normal, "com limite 5% o rato a 9% deixa de estar em risco");
-                    foreach (ToolStripItem it in low.DropDownItems) if (it.Text == string.Format(Strings.Below, 20)) it.PerformClick();
-                    Check(shownState == LogoState.Risk, "com limite 20% volta a estar em risco");
-                    bool hasQuit = false, hasAuto = false;
-                    foreach (ToolStripItem it in menu.Items) { if (it.Text == Strings.Quit) hasQuit = true; if (it.Text == Strings.StartWithWindows) hasAuto = true; }
-                    Check(hasQuit && hasAuto, "menu tem Start with Windows e Quit");
+                    var names = new List<string>();
+                    foreach (ToolStripItem it in menu.Items) names.Add(it.Text);
+                    Check(names.Contains(Strings.Open) && names.Contains(Strings.SettingsMenu) && names.Contains(Strings.Quit), "menu tem Open, Settings e Quit");
+                    OpenSettings();
                 },
                 delegate
                 {
+                    var w = SettingsWindow.Current;
+                    Check(w != null && w.Visible, "Settings… abre a janela");
+                    if (w == null) return;
+                    Check(Screen.FromControl(w).WorkingArea.Contains(w.Bounds), "a janela cabe no ecrã (" + w.Bounds + ")");
+                    var low = (DropButton)w.Named["low"];
+                    low.Choose(0);
+                    Check(Risk.Threshold == 5 && shownState == LogoState.Normal, "alerta geral a 5%: o rato a 9% deixa de estar em risco");
+                },
+                delegate
+                {
+                    var w = SettingsWindow.Current;
+                    var own = (DropButton)w.Named["own:lg-sl2"];
+                    own.Choose(4);   // "Below 20%"
+                    Check(Prefs.Device("lg-sl2").Threshold == 20 && shownState == LogoState.Risk, "alerta próprio do rato a 20%: volta a estar em risco");
+                    own.Choose(0);
+                    var name = (NameBox)w.Named["name:lg-sl2"];
+                    name.Box.Text = "Desk mouse"; name.Commit();
+                    Check(tray.Text.Contains("Desk mouse"), "mudar o nome muda o tooltip (" + tray.Text.Replace("\n", " | ") + ")");
+                    var show = (Toggle)w.Named["show:lg-sl2"];
+                    show.Checked = true; InvokeClick(show);
+                    Check(Prefs.Device("lg-sl2").Hidden && !tray.Text.Contains("Desk mouse"), "esconder o rato tira-o do tooltip");
+                    InvokeClick(show);
+                    name.Box.Text = ""; name.Commit();
+                    var times = (Toggle)w.Named["times"];
+                    InvokeClick(times);
+                    Check(!Prefs.ShowTimes, "desligar os tempos");
+                    InvokeClick(times);
+                    w.Close();
+                },
+                delegate { Check(SettingsWindow.Current == null, "a janela fecha e liberta-se"); },
+                delegate
+                {
                     Risk.Save(oldThreshold); Reminder.Load();
+                    Prefs.Device("lg-sl2").Threshold = 0; Prefs.Device("lg-sl2").Hidden = false; Prefs.Device("lg-sl2").Name = oldName; Prefs.ShowTimes = oldTimes; Prefs.Save();
                     log.Add(fails == 0 ? "ALL PASS" : fails + " FAIL");
                     System.IO.File.WriteAllLines(UiTestOut, log.ToArray());
                     other.Dispose();

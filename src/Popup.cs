@@ -22,7 +22,9 @@ namespace GearBattery
         DateTime animStart;
         int targetTop, startTop;
         public static DateTime LastClosed;
-        public static bool StayOpen;   // --open: não fecha ao perder o foco (só para rever o desenho)
+        public static bool StayOpen;
+        public static Action SettingsRequested;   // botão de definições no cabeçalho
+        bool gearHover;   // --open: não fecha ao perder o foco (só para rever o desenho)
 
         Popup(Monitor m)
         {
@@ -120,6 +122,28 @@ namespace GearBattery
             Invalidate();
         }
 
+        // botão de definições: canto superior direito do cabeçalho
+        static RectangleF GearRect(float k, int width) { return new RectangleF(width - (Pad + 32) * k, (Pad + 2) * k, 32 * k, 32 * k); }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            bool h = GearRect(k, Width).Contains(e.Location);
+            if (h != gearHover) { gearHover = h; Cursor = h ? Cursors.Hand : Cursors.Default; Invalidate(Rectangle.Ceiling(GearRect(k, Width))); }
+            base.OnMouseMove(e);
+        }
+        protected override void OnMouseLeave(EventArgs e) { if (gearHover) { gearHover = false; Invalidate(); } base.OnMouseLeave(e); }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && GearRect(k, Width).Contains(e.Location) && SettingsRequested != null)
+            {
+                var open = SettingsRequested;
+                Close();
+                open();
+            }
+            base.OnMouseUp(e);
+        }
+
         protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!StayOpen) Close(); }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -140,6 +164,7 @@ namespace GearBattery
         protected override void OnPaint(PaintEventArgs e)
         {
             Draw(e.Graphics, k, th, rows, Width);
+            DrawGear(e.Graphics, k, th, Width, gearHover);
         }
 
         // ---------------------------------------------------------------- desenho (também usado na pré-visualização)
@@ -175,6 +200,14 @@ namespace GearBattery
                 DrawRow(g, P, th, row, new RectangleF(P(Pad), y, width - 2 * P(Pad), P(RowH)));
                 y += P(RowH + Gap);
             }
+        }
+
+        public static void DrawGear(Graphics g, float k, Theme th, int width, bool hover)
+        {
+            var r = GearRect(k, width);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (hover) using (var p = Round(r, 4 * k)) using (var b = new SolidBrush(th.Card)) g.FillPath(b, p);
+            DeviceGlyphs.DrawSettings(g, hover ? th.Text : th.Text2, Rectangle.Round(r), 18 * k);
         }
 
         static void DrawRow(Graphics g, Func<float, float> P, Theme th, Row row, RectangleF r)

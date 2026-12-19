@@ -24,7 +24,12 @@ namespace GearBattery
             catch { return false; }
         }
 
-        public static Theme Current() { return Make(!ReadLight("AppsUseLightTheme")); }
+        public static Theme Current()
+        {
+            if (Prefs.Theme == ThemeMode.Dark) return Make(true);
+            if (Prefs.Theme == ThemeMode.Light) return Make(false);
+            return Make(!ReadLight("AppsUseLightTheme"));
+        }
 
         // Paleta GearBattery (Ciano elétrico): ciano = energia/carga, laranja = risco
         public static Theme Make(bool dark)
