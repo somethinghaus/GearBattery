@@ -113,7 +113,7 @@ namespace GearBattery
     // e permite enviar pedidos. Volta a ligar sozinha quando o receiver é desligado e ligado.
     class HidLink
     {
-        readonly ushort vid, pid, page;
+        readonly ushort vid, pid, page, usage;
         readonly string match;
         SafeFileHandle handle;
         int inLen, outLen;
@@ -123,9 +123,12 @@ namespace GearBattery
         public Action<bool> OnConnection;
         public volatile bool Connected;
 
-        public HidLink(ushort vid, ushort pid, ushort usagePage)
+        public HidLink(ushort vid, ushort pid, ushort usagePage) : this(vid, pid, usagePage, 0) { }
+
+        // usage 0 = qualquer; os recetores Logitech têm duas coleções na mesma página (curta 0x0001, longa 0x0002)
+        public HidLink(ushort vid, ushort pid, ushort usagePage, ushort usage)
         {
-            this.vid = vid; this.pid = pid; this.page = usagePage;
+            this.vid = vid; this.pid = pid; this.page = usagePage; this.usage = usage;
             match = string.Format("vid_{0:x4}&pid_{1:x4}", vid, pid);
         }
 
@@ -160,7 +163,7 @@ namespace GearBattery
                             if (h.IsInvalid) continue;
                             IntPtr pp; if (!Native.HidD_GetPreparsedData(h, out pp)) continue;
                             Native.HIDP_CAPS caps; Native.HidP_GetCaps(pp, out caps); Native.HidD_FreePreparsedData(pp);
-                            if (caps.UsagePage == page) { inLen = caps.InputReportByteLength; outLen = caps.OutputReportByteLength; return path; }
+                            if (caps.UsagePage == page && (usage == 0 || caps.Usage == usage)) { inLen = caps.InputReportByteLength; outLen = caps.OutputReportByteLength; return path; }
                         }
                     }
                     finally { Marshal.FreeHGlobal(buf); }

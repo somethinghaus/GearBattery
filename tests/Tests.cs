@@ -41,5 +41,49 @@ namespace GearBattery.Tests
                 True(!new Device { State = s }.Connected, s + " should not be connected");
             True(new Device { State = DevState.Ok }.Connected, "Ok should be connected");
         }
+
+        // ---------------------------------------------------------------- Task 2
+        static byte[] Reply(byte dev, byte feat, byte fs, params byte[] args)
+        {
+            var r = new byte[20]; r[0] = 0x11; r[1] = dev; r[2] = feat; r[3] = fs;
+            for (int i = 0; i < args.Length; i++) r[4 + i] = args[i];
+            return r;
+        }
+
+        static void T_Request_Layout()
+        {
+            var r = Hidpp.Request(1, 0x06, 1);
+            Eq(20, r.Length, "length"); Eq((byte)0x11, r[0], "[0]"); Eq((byte)1, r[1], "[1]");
+            Eq((byte)6, r[2], "[2]"); Eq((byte)0x1B, r[3], "[3]");
+        }
+
+        static void T_ParseReply_OtherSoftwareIdIgnored()
+        {
+            True(!Hidpp.IsOurReply(Reply(1, 6, 0x11), 1, 6, 1), "swId 1 must be ignored");
+            True(Hidpp.IsOurReply(Reply(1, 6, 0x1B), 1, 6, 1), "swId 0x0B must match");
+        }
+
+        static void T_ParseReply_ErrorDetected()
+        {
+            True(Hidpp.IsError(Reply(1, 0xFF, 0x1B)), "0xFF");
+            True(Hidpp.IsError(Reply(1, 0x8F, 0x1B)), "0x8F");
+            True(!Hidpp.IsError(Reply(1, 0x06, 0x1B)), "0x06");
+        }
+
+        static void T_Parse1004()
+        {
+            var b = Hidpp.Parse1004Status(Reply(1, 6, 0x1B, 62, 0, 0));
+            Eq(62, b.Level, "level"); True(!b.Charging, "not charging");
+            True(Hidpp.Parse1004Status(Reply(1, 6, 0x1B, 62, 0, 1)).Charging, "charging");
+            var f = Hidpp.Parse1004Status(Reply(1, 6, 0x1B, 97, 0, 3));
+            True(f.Full, "full"); Eq(100, f.Level, "full level");
+        }
+
+        static void T_Voltage()
+        {
+            Eq(100, Hidpp.VoltageToPercent(4186), "4186"); Eq(0, Hidpp.VoltageToPercent(3500), "3500");
+            Eq(50, Hidpp.VoltageToPercent(3811), "3811"); Eq(100, Hidpp.VoltageToPercent(4300), "4300");
+            Eq(0, Hidpp.VoltageToPercent(3000), "3000");
+        }
     }
 }
