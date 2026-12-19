@@ -1,0 +1,166 @@
+// Logitech (HID++ 2.0): bateria do rato pelo recetor LIGHTSPEED ou pelo cabo.
+// Só pergunta a bateria; não muda nenhuma definição do rato. Convive com o LG HUB (software ID próprio).
+using System;
+using System.Threading;
+
+namespace GearBattery
+{
+    class LogitechReader
+    {
+        const ushort Vid = 0x046D, Receiver = 0xC54D, Page = 0xFF00, LongUsage = 0x0002;
+        // recetores conhecidos: o cabo é qualquer outro aparelho Logitech com a coleção HID++ longa
+        static readonly ushort[] Receivers = { 0xC52B, 0xC532, 0xC534, 0xC539, 0xC53A, 0xC53F, 0xC541, 0xC545, 0xC547, 0xC54D };
+        static readonly ushort[] Features = { 0x1004, 0x1000, 0x1001 };
+
+        readonly Device dev;
+        readonly Action changed;
+        readonly Action<Device, Action> log;
+        readonly object gate = new object();
+        HidLink rx, wired;
+
+        byte devIndex = 0x01;          // 0x01 pelo recetor, 0xFF pelo cabo
+        byte battIndex; ushort battFeature;
+        int probe = -1;                // índice em Features durante a descoberta; -1 = parada
+        readonly byte[] found = new byte[3];
+        DateTime asked = DateTime.MinValue, answered = DateTime.MinValue;
+
+        public LogitechReader(Device d, Action changed, Action<Device, Action> log)
+        {
+            dev = d; this.changed = changed; this.log = log;
+        }
+
+        public static byte PickBatteryFeature(byte idx1004, byte idx1000, byte idx1001)
+        {
+            return idx1004 != 0 ? idx1004 : idx1000 != 0 ? idx1000 : idx1001;
+        }
+
+        public void Start()
+        {
+            rx = new HidLink(Vid, Receiver, Page, LongUsage);
+            wired = new HidLink(Vid, 0, Page, LongUsage) { ExcludePids = Receivers };
+            rx.OnReport = delegate (byte[] r) { if (!wired.Connected) OnReport(r); };
+            wired.OnReport = delegate (byte[] r) { OnReport(r); };
+            rx.OnConnection = delegate (bool on) { if (!wired.Connected) Reset(on, 0x01); };
+            wired.OnConnection = delegate (bool on)
+            {
+                if (on) Reset(true, 0xFF);
+                else Reset(rx.Connected, 0x01);
+            };
+            rx.Start(); wired.Start();
+        }
+
+        public void Retry() { if (rx != null) { rx.Retry(); wired.Retry(); } }
+
+        HidLink Link { get { return wired != null && wired.Connected ? wired : rx; } }
+
+        void Reset(bool on, byte index)
+        {
+            lock (gate) { devIndex = index; battIndex = 0; battFeature = 0; probe = -1; }
+            if (!on) { SetState(DevState.NoReceiver); return; }
+            Query();
+        }
+
+        // pede a bateria; se ainda não sabe onde está a feature, começa pela descoberta
+        public void Query()
+        {
+            HidLink l = Link;
+            if (l == null || !l.Connected) return;
+            byte[] req;
+            lock (gate)
+            {
+                if (battIndex == 0)
+                {
+                    probe = 0; found[0] = found[1] = found[2] = 0;
+                    req = GetFeature(Features[0]);
+                }
+                else req = Hidpp.Request(devIndex, battIndex, (byte)(battFeature == 0x1004 ? 1 : 0));
+                asked = DateTime.Now;
+            }
+            l.Send(req);
+        }
+
+        byte[] GetFeature(ushort id) { return Hidpp.Request(devIndex, 0x00, 0, (byte)(id >> 8), (byte)id); }
+
+        // sem resposta em 2 s: o rato está desligado ou fora de alcance
+        public void CheckTimeout()
+        {
+            bool late;
+            lock (gate) late = asked > answered && (DateTime.Now - asked).TotalSeconds >= 2;
+            if (late && dev.State == DevState.Ok) SetState(DevState.Off);
+        }
+
+        internal void SetFeatureForTest(byte index, ushort feature) { battIndex = index; battFeature = feature; }
+
+        internal void OnReport(byte[] r)
+        {
+            if (r == null || r.Length < 7) return;
+            byte[] next = Handle(r);
+            DevState? s;
+            lock (gate) { s = pending; pending = null; }
+            if (s.HasValue) SetState(s.Value);
+            if (next != null) { HidLink l = Link; if (l != null) l.Send(next); }
+        }
+
+        byte[] Handle(byte[] r)
+        {
+            byte[] next = null;
+            lock (gate)
+            {
+                if (r[1] != devIndex) return null;
+                if (Hidpp.IsError(r))
+                {
+                    if (r[2] == 0xFF && (r[4] & 0x0F) != Hidpp.SwId) return null;   // erro [3] feature, [4] função|swId, [5] código: de outra app, ignora
+                    answered = DateTime.Now;
+                    if (probe >= 0 && r[2] == 0xFF) next = Advance(0);
+                    else { battIndex = 0; probe = -1; Unlocked(DevState.Off); return null; }
+                }
+                else if (probe >= 0 && Hidpp.IsOurReply(r, devIndex, 0x00, 0))
+                {
+                    answered = DateTime.Now;
+                    next = Advance(r[4]);
+                }
+                else if (battIndex != 0 && (Hidpp.IsOurReply(r, devIndex, battIndex, (byte)(battFeature == 0x1004 ? 1 : 0)) || Hidpp.IsEvent(r, battIndex)))
+                {
+                    answered = DateTime.Now;
+                    Hidpp.Battery b;
+                    if (battFeature == 0x1001)
+                    {
+                        int mv = (r[4] << 8) | r[5];
+                        b = new Hidpp.Battery { Level = Hidpp.VoltageToPercent(mv), Charging = (r[6] & 0x80) != 0 };
+                    }
+                    else b = battFeature == 0x1004 ? Hidpp.Parse1004Status(r) : Hidpp.Parse1000Status(r);
+                    if (b.Level <= 0 && !b.Charging && !b.Full) return null;   // leitura vazia (a acordar)
+                    log(dev, delegate { dev.Accept(b.Level, b.Charging, b.Full); });
+                    Unlocked(DevState.Ok);
+                    return null;
+                }
+                else return null;
+            }
+            return next;
+        }
+
+        // regista o índice encontrado para Features[probe] e devolve o próximo pedido (ou o da bateria)
+        byte[] Advance(byte index)
+        {
+            found[probe] = index;
+            probe++;
+            if (probe < Features.Length) return GetFeature(Features[probe]);
+            probe = -1;
+            battIndex = PickBatteryFeature(found[0], found[1], found[2]);
+            if (battIndex == 0) { Unlocked(DevState.Off); return null; }
+            battFeature = battIndex == found[0] ? (ushort)0x1004 : battIndex == found[1] ? (ushort)0x1000 : (ushort)0x1001;
+            asked = DateTime.Now;
+            return Hidpp.Request(devIndex, battIndex, (byte)(battFeature == 0x1004 ? 1 : 0));
+        }
+
+        // chamado com o lock: o estado muda (e avisa) só depois de largar o lock
+        DevState? pending;
+        void Unlocked(DevState s) { pending = s; }
+
+        void SetState(DevState s)
+        {
+            dev.State = s;
+            if (changed != null) changed();
+        }
+    }
+}

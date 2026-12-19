@@ -122,6 +122,7 @@ namespace GearBattery
         public Action<byte[]> OnReport;
         public Action<bool> OnConnection;
         public volatile bool Connected;
+        public ushort[] ExcludePids;   // com pid 0: qualquer produto deste fabricante, menos estes
 
         public HidLink(ushort vid, ushort pid, ushort usagePage) : this(vid, pid, usagePage, 0) { }
 
@@ -129,7 +130,7 @@ namespace GearBattery
         public HidLink(ushort vid, ushort pid, ushort usagePage, ushort usage)
         {
             this.vid = vid; this.pid = pid; this.page = usagePage; this.usage = usage;
-            match = string.Format("vid_{0:x4}&pid_{1:x4}", vid, pid);
+            match = pid == 0 ? string.Format("vid_{0:x4}&pid_", vid) : string.Format("vid_{0:x4}&pid_{1:x4}", vid, pid);
         }
 
         public void Start()
@@ -158,6 +159,7 @@ namespace GearBattery
                         if (!Native.SetupDiGetDeviceInterfaceDetailW(set, ref d, buf, req, out req, IntPtr.Zero)) continue;
                         string path = Marshal.PtrToStringUni(new IntPtr(buf.ToInt64() + 4));
                         if (path == null || path.ToLowerInvariant().IndexOf(match) < 0) continue;
+                        if (ExcludePids != null && Excluded(path)) continue;
                         using (var h = Native.CreateFile(path, 0, Native.FILE_SHARE_RW, IntPtr.Zero, Native.OPEN_EXISTING, 0, IntPtr.Zero))
                         {
                             if (h.IsInvalid) continue;
@@ -171,6 +173,13 @@ namespace GearBattery
             }
             finally { Native.SetupDiDestroyDeviceInfoList(set); }
             return null;
+        }
+
+        bool Excluded(string path)
+        {
+            string p = path.ToLowerInvariant();
+            foreach (ushort x in ExcludePids) if (p.IndexOf(string.Format("pid_{0:x4}", x)) >= 0) return true;
+            return false;
         }
 
         static IntPtr NewOverlapped(ManualResetEvent ev)
@@ -377,7 +386,13 @@ namespace GearBattery
         public readonly Device Mouse = new Device { Key = "aula-x5", Name = "Rato", Model = "AULA X5 Ultra", IsMouse = true };
         public readonly Device Headset = new Device { Key = "mchose-v9", Name = "Phones", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset };
         public readonly List<Device> Devices = new List<Device>();
-        public Monitor() { Devices.Add(Mouse); Devices.Add(Headset); }
+        public readonly Device Logitech = new Device { Key = "lg-sl2", Name = "Rato", Model = "PRO X SUPERLIGHT 2", Kind = DeviceKind.Mouse };
+        readonly LogitechReader logi;
+        public Monitor()
+        {
+            Devices.Add(Mouse); Devices.Add(Logitech); Devices.Add(Headset);
+            logi = new LogitechReader(Logitech, delegate { if (Changed != null) Changed(); }, Log);
+        }
         readonly HidLink mouseLink = new HidLink(0x38A6, 0x28F9, 0xFFA8);
         readonly HidLink headLink = new HidLink(0x291D, 0x385D, 0xFF90);
         readonly HidLink wiredLink = new HidLink(0x0D8C, 0x0343, 0xFF90);
@@ -424,6 +439,7 @@ namespace GearBattery
                 if (r.Length >= 4 && r[0] == 0x55 && r[1] == 0x65) { lastWired = DateTime.Now; OnHeadsetReport(r); }
             };
             wiredLink.Start();
+            History.Add(Logitech.Key, 'S', -1, false);
             History.Add(Mouse.Key, 'S', -1, false);    // sessão nova: não medir o tempo em que a app esteve fechada
             History.Add(Headset.Key, 'S', -1, false);
             mouseLink.OnReport = delegate (byte[] r) { OnMouseReport(r, false); };
@@ -431,13 +447,19 @@ namespace GearBattery
             mouseLink.Start();
             mouseWired.Start();
             headLink.Start();
+            logi.Start();
             // rede de segurança: os dispositivos já avisam sozinhos, mas pergunta a cada 30 s
             timer = new System.Threading.Timer(delegate { QueryAll(); CheckTimeouts(); }, null, 30000, 30000);
+            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(2500); logi.CheckTimeout(); });
         }
 
-        public void RetryOpen() { mouseLink.Retry(); mouseWired.Retry(); headLink.Retry(); wiredLink.Retry(); }
+        public void RetryOpen() { logi.Retry(); mouseLink.Retry(); mouseWired.Retry(); headLink.Retry(); wiredLink.Retry(); }
 
-        public void QueryAll() { QueryMouse(); QueryHeadset(); }
+        public void QueryAll()
+        {
+            QueryMouse(); QueryHeadset(); logi.Query();
+            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(2500); logi.CheckTimeout(); });
+        }
 
         void QueryMouse()
         {
@@ -1421,9 +1443,10 @@ namespace GearBattery
             {
                 var m = new Monitor(); m.History.ReadOnly = true; m.Start();
                 Thread.Sleep(3500);
-                System.IO.File.WriteAllText(args[1],
-                    "Rato: " + m.Mouse.State + " " + m.Mouse.Level + "% carregar=" + m.Mouse.Charging + "\r\n" +
-                    "Phones: " + m.Headset.State + " " + m.Headset.Level + "% carregar=" + m.Headset.Charging + "\r\n");
+                var sb = new System.Text.StringBuilder();
+                foreach (var d in m.Devices)
+                    sb.Append(d.Model + ": " + d.State + " " + d.Level + "% carregar=" + d.Charging + " cheio=" + d.Full + "\r\n");
+                System.IO.File.WriteAllText(args[1], sb.ToString());
                 return;
             }
             using (var mutex = new Mutex(true, @"Local\BatteryTray", out created))

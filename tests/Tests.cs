@@ -85,5 +85,31 @@ namespace GearBattery.Tests
             Eq(50, Hidpp.VoltageToPercent(3811), "3811"); Eq(100, Hidpp.VoltageToPercent(4300), "4300");
             Eq(0, Hidpp.VoltageToPercent(3000), "3000");
         }
+
+        // ---------------------------------------------------------------- Task 3
+        static void T_PickBatteryFeature()
+        {
+            Eq((byte)6, LogitechReader.PickBatteryFeature(6, 0, 0), "1004");
+            Eq((byte)8, LogitechReader.PickBatteryFeature(0, 8, 0), "1000");
+            Eq((byte)9, LogitechReader.PickBatteryFeature(0, 0, 9), "1001");
+            Eq((byte)0, LogitechReader.PickBatteryFeature(0, 0, 0), "none");
+        }
+
+        static void T_ParseReply_ErrorMeansUnreachable()
+        {
+            var d = new Device { Key = "lg-sl2", State = DevState.Ok, Level = 60 };
+            var rd = new LogitechReader(d, delegate { }, delegate (Device x, Action a) { a(); });
+            rd.OnReport(Reply(1, 0x8F, 0x00, 0x00, 0x09));
+            True(!d.Connected, "an unreachable reply must hide the device");
+        }
+
+        static void T_Logitech_BatteryReplyAccepted()
+        {
+            var d = new Device { Key = "lg-sl2" };
+            var rd = new LogitechReader(d, delegate { }, delegate (Device x, Action a) { a(); });
+            rd.SetFeatureForTest(6, 0x1004);
+            rd.OnReport(Reply(1, 6, 0x1B, 62, 0, 0));
+            True(d.Connected, "connected after a battery reply"); Eq(62, d.Level, "level");
+        }
     }
 }
