@@ -1439,6 +1439,7 @@ namespace GearBattery
         {
             bool created;
             if (args.Length > 1 && args[0] == "--states") { Preview.States(args[1]); return; }   // PNGs para mockups
+            if (args.Length > 1 && args[0] == "--icons") { Logo.WriteSheet(args[1]); return; }    // ícones da tray em PNG
             if (args.Length > 1 && args[0] == "--check")   // diagnóstico: escreve o estado num ficheiro
             {
                 var m = new Monitor(); m.History.ReadOnly = true; m.Start();

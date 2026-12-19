@@ -162,5 +162,26 @@ namespace GearBattery.Tests
             }
             finally { Risk.Threshold = keep; }
         }
+
+        // ---------------------------------------------------------------- Task 5
+        static void T_Logo_Sizes()
+        {
+            foreach (int px in new[] { 16, 20, 24, 32 })
+                foreach (bool light in new[] { false, true })
+                    using (var n = Logo.Render(px, LogoState.Normal, light))
+                    using (var r = Logo.Render(px, LogoState.Risk, light))
+                    {
+                        Eq(px, n.Width, "width " + px); Eq(px, n.Height, "height " + px);
+                        bool any = false, diff = false;
+                        for (int y = 0; y < px; y++)
+                            for (int x = 0; x < px; x++)
+                            {
+                                var a = n.GetPixel(x, y); var b = r.GetPixel(x, y);
+                                if (a.A > 0) any = true;
+                                if (a.ToArgb() != b.ToArgb()) diff = true;
+                            }
+                        True(any, "visible pixels at " + px); True(diff, "normal and risk differ at " + px);
+                    }
+        }
     }
 }
