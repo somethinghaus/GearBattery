@@ -61,7 +61,7 @@ There is no installer and no account. Settings are stored in your user registry 
 
 ## How light is it?
 
-Measured over 5 minutes with three devices connected:
+Measured over 5 minutes with a mouse and a headset connected:
 
 | | |
 | --- | --- |
