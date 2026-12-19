@@ -52,6 +52,7 @@ namespace GearBattery
             Risk.Load();
             Reminder.Load();
             Prefs.Load();
+            Lang.Apply(Prefs.Language);
             if (!demo) MigrateAutostart();
             // o Windows manda os avisos de dispositivos em rajada: junta-os e procura uma só vez
             var devTimer = new System.Windows.Forms.Timer { Interval = 400 };
@@ -223,7 +224,7 @@ namespace GearBattery
 
         void ChoosePicture(Device d)
         {
-            using (var dlg = new OpenFileDialog { Filter = Strings.PictureFilter, Title = Strings.ChoosePicture.TrimEnd('…') + " — " + d.Model })
+            using (var dlg = new OpenFileDialog { Filter = Strings.PictureFilter.Replace("|", "") + "|*.png;*.jpg;*.jpeg;*.bmp", Title = Strings.ChoosePicture.TrimEnd('…') + " — " + d.Model })
             {
                 if (dlg.ShowDialog() != DialogResult.OK) return;
                 string err = DeviceImages.Import(d.Key, dlg.FileName);
@@ -278,6 +279,7 @@ namespace GearBattery
             if (args.Length > 2 && args[0] == "--import")   // --import <chave> <imagem>: o mesmo que o menu "Device pictures"
             { string err = DeviceImages.Import(args[1], args[2]); if (err != null) Console.Error.WriteLine(err); return; }
             if (args.Length > 1 && args[0] == "--preview") { Preview.Popups(args[1]); return; }      // popups em PNG
+            if (args.Length > 1 && args[0] == "--langcheck") { Environment.ExitCode = LangCheck.Run(args[1]); return; }   // todas as línguas
             if (args.Length > 1 && args[0] == "--check")   // diagnóstico: escreve o estado num ficheiro
             {
                 var m = new Monitor(); m.History.ReadOnly = true; m.Start();
@@ -338,7 +340,7 @@ namespace GearBattery
             Func<Device, string> est = delegate (Device d)
             {
                 if (d.Key == "learn") return null;
-                return d.Charging ? "full in ~1 h 10" : d.Level < 15 ? "~40 min left" : "~14 h left";
+                return d.Charging ? string.Format(Strings.FullIn, History.Fmt(1.17)) : string.Format(Strings.Left, History.Fmt(d.Level < 15 ? 0.66 : 14));
             };
             var scen = new Dictionary<string, List<Device>>
             {

@@ -35,20 +35,5 @@ namespace GearBattery
             if (pendingCount >= (raw > Level ? 3 : 2)) { Level = raw; pending = -1; pendingCount = 0; }
         }
 
-        public string StatusText
-        {
-            get
-            {
-                switch (State)
-                {
-                    case DevState.NoReceiver: return "Receiver not connected";
-                    case DevState.Off: return "Off";
-                    case DevState.Sleep: return "Asleep";
-                }
-                if (Full) return Model + " · fully charged";
-                if (Charging) return Model + " · charging";
-                return Model;
-            }
-        }
     }
 }

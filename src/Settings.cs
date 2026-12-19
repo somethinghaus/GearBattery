@@ -33,6 +33,7 @@ namespace GearBattery
         Panel body;
         int y;
         internal readonly Dictionary<string, Control> Named = new Dictionary<string, Control>();   // para os testes de interface
+        internal readonly List<Tile> Tiles = new List<Tile>();
 
         public static void Show(SettingsHost host)
         {
@@ -72,6 +73,7 @@ namespace GearBattery
             SuspendLayout();
             Controls.Clear();
             Named.Clear();
+            Tiles.Clear();
             body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = th.Bg };
             Controls.Add(body);
             if (th.Dark) SetWindowTheme(body.Handle, "DarkMode_Explorer", null);   // barras de deslocamento escuras
@@ -83,6 +85,18 @@ namespace GearBattery
             var auto = new Toggle(th, k) { Checked = host.AutostartOn() };
             auto.CheckedChanged += delegate { host.ToggleAutostart(); };
             Tile(Strings.StartWithWindows, null, auto, "autostart");
+            var codes = Lang.Codes();
+            var langNames = new List<string> { Strings.LanguageSystem };
+            foreach (var c in codes) langNames.Add(Lang.NativeName(c));
+            var lang = new DropButton(th, k, langNames.ToArray(), Prefs.Language == "" ? 0 : codes.IndexOf(Prefs.Language) + 1);
+            lang.Chosen += delegate (int i)
+            {
+                Prefs.Language = i == 0 ? "" : codes[i - 1]; Prefs.Save();
+                Lang.Apply(Prefs.Language);
+                Text = Strings.SettingsTitle;
+                host.ThemeChanged(); Rebuild();
+            };
+            Tile(Strings.Language, null, lang, "language");
             var theme = new DropButton(th, k, new[] { Strings.ThemeSystem, Strings.ThemeDark, Strings.ThemeLight }, (int)Prefs.Theme);
             theme.Chosen += delegate (int i) { Prefs.Theme = (ThemeMode)i; Prefs.Save(); host.ThemeChanged(); Rebuild(); };
             Tile(Strings.Theme, null, theme, "theme");
@@ -116,6 +130,8 @@ namespace GearBattery
                 if (MessageBox.Show(this, Strings.ResetAsk, Strings.Reset, MessageBoxButtons.OKCancel, MessageBoxIcon.None) != DialogResult.OK) return;
                 Prefs.ResetAll();
                 host.SetHotkey(Keys.None);
+                Lang.Apply("");
+                Text = Strings.SettingsTitle;
                 host.ThemeChanged();
                 Rebuild();
             };
@@ -168,12 +184,19 @@ namespace GearBattery
         // uma linha: texto à esquerda (com explicação opcional), controlo à direita
         Tile Tile(string title, string sub, Control right, string name)
         {
-            var t = new Tile(th, k) { Bounds = new Rectangle(Px(24), y, Inner, Px(sub == null ? 52 : 64)) };
+            // o texto ocupa o que sobra do controlo da direita e quebra linha se for preciso (línguas longas)
+            int avail = Inner - Px(16) - (right == null ? Px(16) : right.Width + Px(32));
             var lt = Text_(title, Fonts.Get(Px(14), false), th.Text, th.Card);
-            t.Controls.Add(lt);
+            lt.MaximumSize = new Size(avail, 0);
             Label ls = null;
-            if (sub != null) { ls = Text_(sub, Fonts.Get(Px(12), false), th.Text2, th.Card); t.Controls.Add(ls); }
-            int textH = lt.Height + (ls == null ? 0 : ls.Height);
+            if (sub != null) { ls = Text_(sub, Fonts.Get(Px(12), false), th.Text2, th.Card); ls.MaximumSize = new Size(avail, 0); }
+            int textH = lt.PreferredHeight + (ls == null ? 0 : ls.PreferredHeight);
+            lt.Size = lt.PreferredSize; if (ls != null) ls.Size = ls.PreferredSize;
+            textH = lt.Height + (ls == null ? 0 : ls.Height);
+            int h = Math.Max(Px(sub == null ? 52 : 64), Math.Max(textH, right == null ? 0 : right.Height) + Px(24));
+            var t = new Tile(th, k) { Bounds = new Rectangle(Px(24), y, Inner, h) };
+            t.Controls.Add(lt);
+            if (ls != null) t.Controls.Add(ls);
             lt.Location = new Point(Px(16), (t.Height - textH) / 2);
             if (ls != null) ls.Location = new Point(Px(16), lt.Bottom);
             if (right != null)
@@ -182,6 +205,7 @@ namespace GearBattery
                 t.Controls.Add(right);
                 if (name != null) Named[name] = right;
             }
+            Tiles.Add(t);
             body.Controls.Add(t);
             y += t.Height + Px(3);
             return t;
@@ -196,9 +220,11 @@ namespace GearBattery
             var pic = new DevicePic(th, k, d) { Bounds = new Rectangle(Px(12), Px(12), Px(48), Px(48)) };
             head.Controls.Add(pic);
             var name = Text_(Prefs.DisplayName(d), Fonts.Get(Px(15), true), th.Text, th.Card);
+            name.AutoSize = false; name.AutoEllipsis = true; name.Size = new Size(Inner - Px(88), name.PreferredHeight);
             string state = d.Connected ? string.Format(Strings.ConnectedAt, d.Level) : Strings.NotConnected;
             if (Prefs.DisplayName(d) != d.Model) state = d.Model + " · " + state;
             var st = Text_(state, Fonts.Get(Px(12), false), th.Text2, th.Card);
+            st.AutoSize = false; st.AutoEllipsis = true; st.Size = new Size(Inner - Px(88), st.PreferredHeight);
             head.Controls.Add(name); head.Controls.Add(st);
             name.Location = new Point(Px(72), (head.Height - name.Height - st.Height) / 2);
             st.Location = new Point(Px(72), name.Bottom);

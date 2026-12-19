@@ -384,5 +384,78 @@ namespace GearBattery.Tests
         {
             Eq(0x4000 | 0x1 | 0x2, Hotkey.Modifiers(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.B), "MOD_ALT|MOD_CONTROL|MOD_NOREPEAT");
         }
+
+        // ---------------------------------------------------------------- Pacote de línguas
+        static void T_Lang_EveryLanguageIsComplete()
+        {
+            var keys = Lang.Keys();
+            True(keys.Count > 60, "the strings are discovered (" + keys.Count + ")");
+            foreach (var code in Lang.Codes())
+            {
+                var t = Lang.Read(code);
+                foreach (var k in keys) True(t.ContainsKey(k), code + " is missing " + k);
+                foreach (var k in t.Keys) True(keys.Contains(k), code + " has an unknown key " + k);
+            }
+        }
+
+        static void T_Lang_PlaceholdersMatchEnglish()
+        {
+            var en = Lang.English();
+            var rx = new System.Text.RegularExpressions.Regex(@"\{\d\}");
+            foreach (var code in Lang.Codes())
+                foreach (var e in Lang.Read(code))
+                {
+                    var want = new List<string>(); foreach (System.Text.RegularExpressions.Match m in rx.Matches(en[e.Key])) want.Add(m.Value); want.Sort();
+                    var got = new List<string>(); foreach (System.Text.RegularExpressions.Match m in rx.Matches(e.Value)) got.Add(m.Value); got.Sort();
+                    Eq(string.Join(",", want.ToArray()), string.Join(",", got.ToArray()), code + " " + e.Key + " placeholders");
+                    True(e.Value.Trim().Length > 0, code + " " + e.Key + " is empty");
+                }
+        }
+
+        static void T_Lang_FromWindowsLanguage()
+        {
+            Eq("pt-BR", Lang.FromCulture("pt-BR"), "Brazil");
+            Eq("pt-PT", Lang.FromCulture("pt-PT"), "Portugal");
+            Eq("pt-PT", Lang.FromCulture("pt-AO"), "other Portuguese: European spelling");
+            Eq("en-GB", Lang.FromCulture("en-AU"), "Australia: British spelling");
+            Eq("en-US", Lang.FromCulture("en-US"), "US");
+            Eq("zh-Hant", Lang.FromCulture("zh-TW"), "Taiwan: traditional");
+            Eq("zh-Hans", Lang.FromCulture("zh-CN"), "China: simplified");
+            Eq("de", Lang.FromCulture("de-AT"), "Austria: German");
+            Eq("en-US", Lang.FromCulture("sw-KE"), "no translation: English");
+        }
+
+        static void T_Lang_ApplyAndBack()
+        {
+            Lang.Apply("de");
+            True(Strings.Quit != "Quit", "German is applied");
+            Lang.Apply("en-US");
+            Eq("Quit", Strings.Quit, "back to English");
+            Eq("GearBattery", Strings.AppName, "the brand is never translated");
+        }
+
+        static void T_Time_Formats()
+        {
+            Lang.Apply("en-US");
+            Eq("~40 min", History.Fmt(0.66), "minutes");
+            Eq("~1 h 10", History.Fmt(1.17), "hours and minutes");
+            Eq("~14 h", History.Fmt(14), "hours");
+            Eq("~2 d 3 h", History.Fmt(51), "days");
+            Lang.Apply("ko");
+            True(History.Fmt(14).Contains("시간"), "Korean hours");
+            Lang.Apply("en-US");
+        }
+
+        static void T_Lang_EnglishFileMatchesCode()
+        {
+            var en = Lang.English();
+            foreach (var e in Lang.Read("en-US")) Eq(en[e.Key], e.Value, "lang/en-US.txt " + e.Key + " (the code is the source)");
+        }
+
+        static void T_Lang_ResetGoesBackToWindowsLanguage()
+        {
+            Fresh(); Prefs.Language = "de"; Prefs.ResetForTest();
+            Eq("", Prefs.Language, "reset: follow Windows again");
+        }
     }
 }

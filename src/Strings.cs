@@ -1,48 +1,69 @@
-// Todos os textos que o utilizador vê. Um language pack futuro só precisa de substituir estes valores.
+// Todos os textos que o utilizador vê, em inglês (EUA). São a reserva: cada língua em lang\<código>.txt
+// substitui estes valores (Lang.Apply). Uma chave nova aqui tem de entrar em todos os ficheiros de lang\
+// (o teste T_Lang_EveryLanguageIsComplete falha até lá).
 namespace GearBattery
 {
     static class Strings
     {
-        public const string AppName = "GearBattery";
+        public const string AppName = "GearBattery";   // a marca nunca se traduz
+
+        public static string LanguageName = "English (United States)";
+
+        // popup
         public static string NoDevices = "No devices connected";
         public static string Learning = "learning…";
         public static string FullyCharged = "fully charged";
         public static string Charging = "charging";
         public static string FullIn = "full in {0}";        // {0}: tempo, ex. "~1 h 10"
         public static string Left = "{0} left";              // {0}: tempo, ex. "~14 h"
+        public static string Minutes = "~{0} min";
+        public static string Hours = "~{0} h";
+        public static string HoursMinutes = "~{0} h {1}";    // {1}: minutos com 2 algarismos
+        public static string Days = "~{0} d";
+        public static string DaysHours = "~{0} d {1} h";
+
+        // menu
         public static string Open = "Open GearBattery";
-        public static string StartWithWindows = "Start with Windows";
-        public static string LowBatteryAlert = "Low battery alert";
-        public static string Below = "Below {0}%";
-        public static string DevicePictures = "Device pictures";
-        public static string ChoosePicture = "Choose picture…";
-        public static string DefaultIcon = "Use default icon";
-        public static string NoDevicesYet = "Connect a device first";
-        public static string PictureFilter = "Pictures (PNG, JPG)|*.png;*.jpg;*.jpeg;*.bmp";
-        public static string PictureFailed = "Could not use this picture";
-        public static string RemindMe = "Remind me to charge";
+        public static string SettingsMenu = "Settings…";
+        public static string Quit = "Quit";
+
+        // avisos
         public static string ReminderTitle = "{0} at {1}%";            // {0}: dispositivo, {1}: nível
         public static string ReminderText = "Plug it in when you have a moment.";
         public static string FullTitle = "{0} is fully charged";
         public static string FullText = "You can unplug it now.";
-        public static string Quit = "Quit";
-        public static string HotkeyOff = "Off";
-        public static string Shortcut = "Keyboard shortcut";
-        public static string ShortcutSub = "Opens GearBattery from anywhere. Click, then press the keys; Backspace turns it off";
-        public static string PressKeys = "Press keys…";
-        public static string ShortcutHint = "Use Ctrl or Alt + another key";
-        public static string ShortcutTaken = "Used by another app";
-        public static string SettingsMenu = "Settings…";
+
+        // definições
         public static string SettingsTitle = "Settings";
         public static string General = "General";
+        public static string StartWithWindows = "Start with Windows";
+        public static string Language = "Language";
+        public static string LanguageSystem = "Use Windows language";
         public static string Theme = "Theme";
         public static string ThemeSystem = "Use Windows setting";
         public static string ThemeDark = "Dark";
         public static string ThemeLight = "Light";
         public static string ShowTimes = "Show time estimates";
         public static string ShowTimesSub = "Time left on battery and time until full";
+        public static string Shortcut = "Keyboard shortcut";
+        public static string ShortcutSub = "Opens GearBattery from anywhere. Click, then press the keys; Backspace turns it off";
+        public static string HotkeyOff = "Off";
+        public static string PressKeys = "Press keys…";
+        public static string ShortcutHint = "Use Ctrl or Alt + another key";
+        public static string ShortcutTaken = "Used by another app";
+        public static string KeyCtrl = "Ctrl";
+        public static string KeyAlt = "Alt";
+        public static string KeyShift = "Shift";
+        public static string KeySpace = "Space";
+        public static string KeyEnter = "Enter";
+        public static string KeyPageUp = "Page Up";
+        public static string KeyPageDown = "Page Down";
+        public static string KeyNum = "Num {0}";
         public static string Alerts = "Alerts";
+        public static string LowBatteryAlert = "Low battery alert";
         public static string LowBatterySub = "The icon turns orange below this level";
+        public static string Below = "Below {0}%";
+        public static string RemindMe = "Remind me to charge";
         public static string RemindSub = "A silent notification, never while a game or video is full screen";
         public static string NotifyFull = "Tell me when fully charged";
         public static string NotifyFullSub = "So you can unplug the cable";
@@ -55,6 +76,12 @@ namespace GearBattery
         public static string PictureSub = "PNG or JPG; a white background is removed";
         public static string ChooseShort = "Choose…";
         public static string DefaultShort = "Default";
+        public static string ChoosePicture = "Choose picture…";
+        public static string PictureFilter = "Pictures (PNG, JPG)";
+        public static string PictureFailed = "Could not use this picture";
+        public static string PictureTooLarge = "The file is too large (max 20 MB).";
+        public static string PictureNoDevice = "Could not find the device in this picture.";
+        public static string PictureUnreadable = "This file is not a picture Windows can open.";
         public static string SameAsGeneral = "Same as general ({0}%)";
         public static string OwnAlertSub = "For this device only";
         public static string ShowDevice = "Show in GearBattery";
@@ -63,7 +90,7 @@ namespace GearBattery
         public static string AboutSub = "Free and open source. Icons: Material Symbols by Google (Apache 2.0).";
         public static string Reset = "Reset settings";
         public static string ResetShort = "Reset";
-        public static string ResetSub = "Names, alerts, theme and hidden devices. Pictures are kept.";
+        public static string ResetSub = "Names, alerts, theme, language and hidden devices. Pictures are kept.";
         public static string ResetAsk = "Reset all GearBattery settings? Your device pictures are kept.";
     }
 }

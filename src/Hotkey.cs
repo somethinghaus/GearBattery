@@ -40,36 +40,38 @@ namespace GearBattery
             Keys k = keys & Keys.KeyCode, m = keys & Keys.Modifiers;
             if (k == Keys.None) return Strings.HotkeyOff;
             string s = "";
-            if ((m & Keys.Control) != 0) s += "Ctrl + ";
-            if ((m & Keys.Alt) != 0) s += "Alt + ";
-            if ((m & Keys.Shift) != 0) s += "Shift + ";
-            return s + KeyName(k);
+            return Mods(m) + KeyName(k);
         }
 
         // texto enquanto se grava: só os modificadores premidos
         public static string Partial(Keys m)
         {
+            return Mods(m) + "…";
+        }
+
+        static string Mods(Keys m)
+        {
             string s = "";
-            if ((m & Keys.Control) != 0) s += "Ctrl + ";
-            if ((m & Keys.Alt) != 0) s += "Alt + ";
-            if ((m & Keys.Shift) != 0) s += "Shift + ";
-            return s + "…";
+            if ((m & Keys.Control) != 0) s += Strings.KeyCtrl + " + ";
+            if ((m & Keys.Alt) != 0) s += Strings.KeyAlt + " + ";
+            if ((m & Keys.Shift) != 0) s += Strings.KeyShift + " + ";
+            return s;
         }
 
         static string KeyName(Keys k)
         {
             if (k >= Keys.D0 && k <= Keys.D9) return ((int)(k - Keys.D0)).ToString();
-            if (k >= Keys.NumPad0 && k <= Keys.NumPad9) return "Num " + (int)(k - Keys.NumPad0);
+            if (k >= Keys.NumPad0 && k <= Keys.NumPad9) return string.Format(Strings.KeyNum, (int)(k - Keys.NumPad0));
             switch (k)
             {
                 case Keys.Oemcomma: return ",";
                 case Keys.OemPeriod: return ".";
                 case Keys.OemMinus: return "-";
                 case Keys.Oemplus: return "+";
-                case Keys.Space: return "Space";
-                case Keys.Next: return "Page Down";
-                case Keys.Prior: return "Page Up";
-                case Keys.Return: return "Enter";
+                case Keys.Space: return Strings.KeySpace;
+                case Keys.Next: return Strings.KeyPageDown;
+                case Keys.Prior: return Strings.KeyPageUp;
+                case Keys.Return: return Strings.KeyEnter;
             }
             return k.ToString();
         }

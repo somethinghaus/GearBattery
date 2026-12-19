@@ -343,13 +343,18 @@ namespace GearBattery
             return string.Format(d.Charging ? Strings.FullIn : Strings.Left, t);
         }
 
-        static string Fmt(double h)
+        public static string Fmt(double h)
         {
-            if (h < 1) return "~" + Math.Max(5, (int)Math.Round(h * 60 / 5) * 5) + " min";
-            if (h < 24) { int hh = (int)h, mm = (int)Math.Round((h - hh) * 60 / 10) * 10; if (mm == 60) { hh++; mm = 0; } return "~" + hh + " h" + (mm > 0 && hh < 10 ? " " + mm.ToString("00") : ""); }
+            if (h < 1) return string.Format(Strings.Minutes, Math.Max(5, (int)Math.Round(h * 60 / 5) * 5));
+            if (h < 24)
+            {
+                int hh = (int)h, mm = (int)Math.Round((h - hh) * 60 / 10) * 10;
+                if (mm == 60) { hh++; mm = 0; }
+                return mm > 0 && hh < 10 ? string.Format(Strings.HoursMinutes, hh, mm.ToString("00")) : string.Format(Strings.Hours, hh);
+            }
             int days = (int)(h / 24), rh = (int)Math.Round(h - days * 24);
             if (rh == 24) { days++; rh = 0; }
-            return "~" + days + " d" + (rh > 0 ? " " + rh + " h" : "");
+            return rh > 0 ? string.Format(Strings.DaysHours, days, rh) : string.Format(Strings.Days, days);
         }
     }
 

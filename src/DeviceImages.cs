@@ -67,7 +67,7 @@ namespace GearBattery
         {
             try
             {
-                if (new System.IO.FileInfo(file).Length > 20 * 1024 * 1024) return "The file is too large (max 20 MB).";
+                if (new System.IO.FileInfo(file).Length > 20 * 1024 * 1024) return Strings.PictureTooLarge;
                 Bitmap src;
                 using (var ms = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(file)))
                 using (var img = Image.FromStream(ms))
@@ -79,7 +79,7 @@ namespace GearBattery
                 {
                     Cutout(src);
                     Rectangle box = ContentBox(src);
-                    if (box.Width < 4 || box.Height < 4) return "Could not find the device in this picture.";
+                    if (box.Width < 4 || box.Height < 4) return Strings.PictureNoDevice;
                     int side = Math.Max(box.Width, box.Height);
                     using (var outBmp = new Bitmap(128, 128, PixelFormat.Format32bppArgb))
                     {
@@ -99,8 +99,8 @@ namespace GearBattery
                 Release();
                 return null;
             }
-            catch (OutOfMemoryException) { return "This file is not a picture Windows can open."; }
-            catch (ArgumentException) { return "This file is not a picture Windows can open."; }
+            catch (OutOfMemoryException) { return Strings.PictureUnreadable; }
+            catch (ArgumentException) { return Strings.PictureUnreadable; }
             catch (Exception e) { return e.Message; }
         }
 

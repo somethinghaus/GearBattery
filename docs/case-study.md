@@ -109,3 +109,12 @@ To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the
   no keyboard hook, nothing an anti-cheat would flag. Combinations that would swallow typing
   (a plain letter, Shift+letter, Ctrl+C) are refused with a short explanation; one already used by
   another app is reported, not silently lost. Tested with a real keypress.
+- **Language pack.** 15 languages (en-US, en-GB, pt-PT, pt-BR, es, fr, de, it, pl, ru, tr, ja, ko,
+  zh-Hans, zh-Hant), each a plain `lang/<code>.txt` file embedded in the exe, so anyone can contribute
+  a translation on GitHub. The app follows the Windows language unless one is picked in Settings.
+  Tests check that every language has every text with the same {0}/{1} placeholders, and a
+  `--langcheck` run opens Settings and the popup in every language and fails if any text is cut,
+  sits under a button or a button is too narrow. It also caught that Japanese, Korean and Chinese
+  fell back to a taller font that touched the level bar: each now uses its own Windows UI font, with
+  the brand and the percentages kept in Segoe. Translations were written by the developer's AI
+  assistant and still need native speakers before launch.

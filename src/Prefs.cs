@@ -19,6 +19,7 @@ namespace GearBattery
         const string Key = @"Software\GearBattery", DevKey = @"Software\GearBattery\Devices";
         public static ThemeMode Theme = ThemeMode.System;
         public static bool ShowTimes = true, NotifyFull = true;
+        public static string Language = "";   // "" = a língua do Windows
         public static System.Windows.Forms.Keys Hotkey = System.Windows.Forms.Keys.None;   // atalho; desligado por defeito
         static readonly Dictionary<string, DevicePrefs> devices = new Dictionary<string, DevicePrefs>();
 
@@ -37,7 +38,7 @@ namespace GearBattery
 
         public static bool Visible(Device d) { return d.Connected && !Device(d.Key).Hidden; }
 
-        internal static void ResetForTest() { devices.Clear(); Theme = ThemeMode.System; ShowTimes = true; NotifyFull = true; Hotkey = System.Windows.Forms.Keys.None; }
+        internal static void ResetForTest() { devices.Clear(); Theme = ThemeMode.System; ShowTimes = true; NotifyFull = true; Language = ""; Hotkey = System.Windows.Forms.Keys.None; }
 
         static int ReadInt(RegistryKey k, string name, int def)
         {
@@ -55,6 +56,8 @@ namespace GearBattery
                     Theme = t >= 0 && t <= 2 ? (ThemeMode)t : ThemeMode.System;
                     ShowTimes = ReadInt(k, "ShowTimes", 1) != 0;
                     NotifyFull = ReadInt(k, "NotifyFull", 1) != 0;
+                    object lang = k == null ? null : k.GetValue("Language");
+                    Language = lang is string && Lang.Codes().Contains((string)lang) ? (string)lang : "";
                     var hk = (System.Windows.Forms.Keys)ReadInt(k, "Hotkey", 0);
                     Hotkey = GearBattery.Hotkey.Valid(hk) ? hk : System.Windows.Forms.Keys.None;
                 }
@@ -83,6 +86,7 @@ namespace GearBattery
                     k.SetValue("Theme", (int)Theme, RegistryValueKind.DWord);
                     k.SetValue("ShowTimes", ShowTimes ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("NotifyFull", NotifyFull ? 1 : 0, RegistryValueKind.DWord);
+                    k.SetValue("Language", Language ?? "", RegistryValueKind.String);
                     k.SetValue("Hotkey", (int)Hotkey, RegistryValueKind.DWord);
                 }
                 foreach (var e in devices)

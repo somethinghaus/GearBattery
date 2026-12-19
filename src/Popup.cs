@@ -178,7 +178,7 @@ namespace GearBattery
             // cabeçalho: símbolo + "Gear" "Battery"
             float hy = P(Pad);
             Logo.DrawSymbol(g, new RectangleF(P(Pad) - P(2), hy + P(4), P(28), P(28)), th.Text, th.Accent, LogoState.Normal);
-            using (var f = Fonts.Get(P(16), true))
+            using (var f = Fonts.Latin(P(16), true))
             {
                 int tx = (int)P(Pad + 32), ty = (int)(hy + P(18) - Txt.Height(g, f) / 2f);
                 Txt.Draw(g, "Gear", f, th.Text, th.Bg, tx, ty);
@@ -192,7 +192,7 @@ namespace GearBattery
                 using (var path = Round(r, P(8))) using (var b = new SolidBrush(th.Card)) g.FillPath(b, path);
                 using (var f = Fonts.Get(P(13), false))
                     TextRenderer.DrawText(g, Strings.NoDevices, f, Rectangle.Round(r), th.Text2, th.Card,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
                 return;
             }
             foreach (var row in rows)
@@ -231,7 +231,7 @@ namespace GearBattery
             // percentagem à direita
             string pct = row.Level + "%";
             int pw;
-            using (var f = Fonts.Get(P(20), true))
+            using (var f = Fonts.Latin(P(20), true))
             {
                 pw = Txt.Width(g, pct, f);
                 Txt.Draw(g, pct, f, row.Accent == Accent.Normal ? th.Text : acc, th.Card, (int)(r.Right - P(12)) - pw, (int)(r.Y + P(9)));
@@ -246,7 +246,7 @@ namespace GearBattery
                 dx += P(15);
             }
             using (var f = Fonts.Get(P(12), false))
-                Txt.Draw(g, row.Detail, f, row.Accent == Accent.Normal ? th.Text2 : acc, th.Card, (int)dx, (int)(r.Y + P(31)));
+                Txt.Draw(g, Txt.Fit(g, row.Detail, f, (int)(r.Right - P(12) - dx)), f, row.Accent == Accent.Normal ? th.Text2 : acc, th.Card, (int)dx, (int)(r.Y + P(31)));
 
             // barra de nível
             var bar = new RectangleF(tx, r.Bottom - P(12), r.Right - P(12) - tx, P(4));
@@ -310,16 +310,37 @@ namespace GearBattery
     // Segoe UI Variable quando existe (Windows 11), Segoe UI noutro caso
     static class Fonts
     {
-        public static Font Get(float px, bool semibold)
+        // japonês, coreano e chinês: a letra do Windows para essa escrita (a de recurso fica mais alta e desalinhada)
+        public static string[] Cjk(bool semibold)
         {
-            string[] names = semibold
+            switch (Lang.Active)
+            {
+                case "ja": return semibold ? new[] { "Yu Gothic UI Semibold", "Yu Gothic UI" } : new[] { "Yu Gothic UI" };
+                case "ko": return new[] { "Malgun Gothic" };
+                case "zh-Hans": return new[] { "Microsoft YaHei UI" };
+                case "zh-Hant": return new[] { "Microsoft JhengHei UI" };
+            }
+            return new string[0];
+        }
+
+        // texto da interface (na letra da língua ativa)
+        public static Font Get(float px, bool semibold) { return Pick(px, semibold, true); }
+        // marca e números: sempre Segoe
+        public static Font Latin(float px, bool semibold) { return Pick(px, semibold, false); }
+
+        static Font Pick(float px, bool semibold, bool cjk)
+        {
+            var names = new System.Collections.Generic.List<string>();
+            if (cjk) names.AddRange(Cjk(semibold));
+            names.AddRange(semibold
                 ? new[] { "Segoe UI Variable Display Semib", "Segoe UI Semibold", "Segoe UI" }
-                : new[] { "Segoe UI Variable Text", "Segoe UI" };
+                : new[] { "Segoe UI Variable Text", "Segoe UI" });
             foreach (var n in names)
             {
                 try
                 {
-                    var f = new Font(n, px, semibold && n == "Segoe UI" ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+                    bool bold = semibold && !n.Contains("Semib");
+                    var f = new Font(n, px, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
                     if (f.Name == n) return f;
                     f.Dispose();
                 }

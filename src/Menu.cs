@@ -95,9 +95,11 @@ namespace GearBattery
         // letra e medidas comuns a todos os menus e submenus
         public static Font Font(bool bold)
         {
-            foreach (var n in new[] { "Segoe UI Variable Text", "Segoe UI" })
+            var names = new List<string>(Fonts.Cjk(bold));
+            names.Add("Segoe UI Variable Text"); names.Add("Segoe UI");
+            foreach (var n in names)
             {
-                var f = new Font(n, 9.75f, bold ? FontStyle.Bold : FontStyle.Regular);
+                var f = new Font(n, 9.75f, bold && !n.Contains("Semib") ? FontStyle.Bold : FontStyle.Regular);
                 if (string.Equals(f.Name, n, StringComparison.OrdinalIgnoreCase)) return f;
                 f.Dispose();
             }
