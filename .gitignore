@@ -3,3 +3,5 @@
 *.jpg
 .impeccable/
 !docs/assets/*.png
+!docs/media/**/*.png
+!docs/media/**/*.jpg

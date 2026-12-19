@@ -15,6 +15,8 @@ namespace GearBattery
             using (var b = Logo.Render(128, LogoState.Normal, false)) b.Save(Path.Combine(dir, "logo-dark.png"), ImageFormat.Png);
             using (var b = Logo.Render(128, LogoState.Normal, true)) b.Save(Path.Combine(dir, "logo-light.png"), ImageFormat.Png);
             Preview.Popups(dir);
+            Logo.WriteSheet(dir);
+            LangCheck.Run(Path.Combine(dir, "lang"));   // as definições e o popup em cada língua
         }
     }
 }
