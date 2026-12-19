@@ -73,8 +73,12 @@ namespace GearBattery
                 {
                     Risk.Threshold = 15; mon.Logitech.Level = 62; mon.Headset.Level = 41; mon.Headset.Charging = false; UpdateUi();
                     Check(shownState == LogoState.Normal, "ícone normal com tudo acima de 15%");
+                    Reminder.ResetForTest(); Reminder.Enabled = true; sentReminders.Clear();
                     mon.Logitech.Level = 9; UpdateUi();
                     Check(shownState == LogoState.Risk, "ícone muda para risco com o rato a 9%");
+                    Check(sentReminders.Count == 1 || Notify.Gaming(), "lembrete enviado uma vez fora do jogo (" + string.Join(", ", sentReminders.ToArray()) + ")");
+                    UpdateUi();
+                    Check(sentReminders.Count <= 1, "não repete o lembrete");
                     Check(tray.Text.Length <= 63 && tray.Text.Contains("9%"), "tooltip mostra a percentagem (" + tray.Text.Replace("\n", " | ") + ")");
                     mon.Logitech.Charging = true; UpdateUi();
                     Check(shownState == LogoState.Normal, "a carregar deixa de ser risco");
@@ -85,7 +89,7 @@ namespace GearBattery
                     // menu: "Low battery alert" > "Below 5%"
                     ToolStripMenuItem low = null;
                     foreach (ToolStripItem it in menu.Items) if (it.Text == Strings.LowBatteryAlert) low = (ToolStripMenuItem)it;
-                    Check(low != null && low.DropDownItems.Count == Risk.Choices.Length, "submenu do alerta com " + Risk.Choices.Length + " opções");
+                    Check(low != null && low.DropDownItems.Count == Risk.Choices.Length + 2, "submenu do alerta com " + Risk.Choices.Length + " limites e o lembrete");
                     if (low == null) return;
                     foreach (ToolStripItem it in low.DropDownItems) if (it.Text == string.Format(Strings.Below, 5)) it.PerformClick();
                     Check(Risk.Threshold == 5, "escolher 5% grava o limite");
@@ -98,7 +102,7 @@ namespace GearBattery
                 },
                 delegate
                 {
-                    Risk.Save(oldThreshold);
+                    Risk.Save(oldThreshold); Reminder.Load();
                     log.Add(fails == 0 ? "ALL PASS" : fails + " FAIL");
                     System.IO.File.WriteAllLines(UiTestOut, log.ToArray());
                     other.Dispose();

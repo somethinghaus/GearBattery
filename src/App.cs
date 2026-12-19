@@ -38,12 +38,15 @@ namespace GearBattery
         LogoState shownState = (LogoState)(-1);
         bool shownLight;
         int shownSize;
+        readonly System.Windows.Forms.Timer remindLater = new System.Windows.Forms.Timer { Interval = 60000 };   // só corre com um lembrete à espera
+        internal readonly List<string> sentReminders = new List<string>();
 
         public App(bool demo, bool openNow, bool low)
         {
             ui = new WindowsFormsSynchronizationContext();
             SynchronizationContext.SetSynchronizationContext(ui);
             Risk.Load();
+            Reminder.Load();
             if (!demo) MigrateAutostart();
             // o Windows manda os avisos de dispositivos em rajada: junta-os e procura uma só vez
             var devTimer = new System.Windows.Forms.Timer { Interval = 400 };
@@ -68,7 +71,10 @@ namespace GearBattery
                 if (low) { mon.Logitech.Level = 9; mon.Headset.Charging = false; mon.Headset.Level = 41; }   // --low: rato quase sem bateria
             }
             UpdateUi();
+            remindLater.Tick += delegate { TryRemind(); };
+            tray.BalloonTipClicked += delegate { if (popup == null || popup.IsDisposed) TogglePopup(); };
             tray.Visible = true;
+            ui.Post(delegate { TryRemind(); }, null);
             if (!demo) mon.Start();
             if (UiTestOut != null) { ui.Post(delegate { RunUiTest(); }, null); return; }
             if (openNow) { Popup.StayOpen = true; ui.Post(delegate { TogglePopup(); }, null); }   // --open: abre o popup logo (para rever o desenho)
@@ -99,8 +105,24 @@ namespace GearBattery
                 shownState = st; shownLight = light; shownSize = size;
             }
             tray.Text = Tooltip();
+            TryRemind();
             if (popup != null && !popup.IsDisposed) popup.Refresh2();
             else Native.TrimMemory();   // devolve ao Windows a memória que já não é precisa
+        }
+
+        // lembrete para carregar: uma vez por descarga, nunca com um jogo à frente (volta a ver a cada minuto)
+        void TryRemind()
+        {
+            if (!tray.Visible) return;   // o Windows só aceita o aviso depois de o ícone estar na barra
+            bool gaming = Reminder.Pending(mon.Devices) && Notify.Gaming();
+            foreach (var d in Reminder.Due(mon.Devices, gaming))
+            {
+                string title = string.Format(Strings.ReminderTitle, d.Model, d.Level);
+                sentReminders.Add(title);
+                if (UiTestOut == null) Notify.Silent(tray, title, Strings.ReminderText);
+            }
+            if (Reminder.Pending(mon.Devices)) { if (!remindLater.Enabled) remindLater.Start(); }
+            else remindLater.Stop();
         }
 
         string Tooltip()
@@ -126,16 +148,26 @@ namespace GearBattery
             foreach (int pct in Risk.Choices)
             {
                 int p = pct;
-                var it = new ToolStripMenuItem(string.Format(Strings.Below, p)) { Padding = new Padding(4, 6, 4, 6) };
+                var it = new ToolStripMenuItem(string.Format(Strings.Below, p)) { Padding = new Padding(4, 6, 4, 6), Tag = p };
                 it.Click += delegate { Risk.Save(p); UpdateUi(); };
                 low.DropDownItems.Add(it);
             }
+            low.DropDownItems.Add(new ToolStripSeparator());
+            var remind = new ToolStripMenuItem(Strings.RemindMe) { Padding = new Padding(4, 6, 4, 6) };
+            remind.Click += delegate { Reminder.Save(!Reminder.Enabled); UpdateUi(); };
+            low.DropDownItems.Add(remind);
             ((ToolStripDropDownMenu)low.DropDown).ShowImageMargin = false;
             ((ToolStripDropDownMenu)low.DropDown).ShowCheckMargin = true;
             low.DropDown.Renderer = m.Renderer;
             low.DropDownOpened += delegate
             {
-                foreach (ToolStripMenuItem it in low.DropDownItems) it.Checked = it.Text == string.Format(Strings.Below, Risk.Threshold);
+                foreach (ToolStripItem it in low.DropDownItems)
+                {
+                    var mi = it as ToolStripMenuItem;
+                    if (mi == null) continue;
+                    if (mi.Tag is int) mi.Checked = (int)mi.Tag == Risk.Threshold;
+                    else if (mi.Text == Strings.RemindMe) mi.Checked = Reminder.Enabled;
+                }
                 Native.RoundAndTint(low.DropDown.Handle, t.Dark, t.Stroke);
             };
             var quit = new ToolStripMenuItem(Strings.Quit) { Padding = new Padding(4, 6, 4, 6) };

@@ -18,6 +18,9 @@ namespace GearBattery
         public static string NoDevicesYet = "Connect a device first";
         public static string PictureFilter = "Pictures (PNG, JPG)|*.png;*.jpg;*.jpeg;*.bmp";
         public static string PictureFailed = "Could not use this picture";
+        public static string RemindMe = "Remind me to charge";
+        public static string ReminderTitle = "{0} at {1}%";            // {0}: dispositivo, {1}: nível
+        public static string ReminderText = "Charge it before your next match.";
         public static string Quit = "Quit";
     }
 }
