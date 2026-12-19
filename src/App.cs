@@ -26,7 +26,7 @@ namespace GearBattery
         public void Dispose() { DestroyHandle(); }
     }
 
-    class App : ApplicationContext
+    partial class App : ApplicationContext
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", AppName = "GearBattery";
         readonly Monitor mon = new Monitor();
@@ -45,7 +45,10 @@ namespace GearBattery
             SynchronizationContext.SetSynchronizationContext(ui);
             Risk.Load();
             if (!demo) MigrateAutostart();
-            msg = new MessageWindow(delegate { mon.RetryOpen(); });
+            // o Windows manda os avisos de dispositivos em rajada: junta-os e procura uma só vez
+            var devTimer = new System.Windows.Forms.Timer { Interval = 400 };
+            devTimer.Tick += delegate { devTimer.Stop(); mon.RetryOpen(); };
+            msg = new MessageWindow(delegate { devTimer.Stop(); devTimer.Start(); });
 
             tray = new NotifyIcon { Text = AppName };
             menu = BuildMenu();
@@ -53,7 +56,7 @@ namespace GearBattery
             tray.MouseUp += delegate (object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) TogglePopup(); };
             SystemEvents.UserPreferenceChanged += delegate
             {
-                ui.Post(delegate { shownState = (LogoState)(-1); menu = BuildMenu(); tray.ContextMenuStrip = menu; UpdateUi(); if (popup != null && !popup.IsDisposed) popup.ThemeChanged(); }, null);
+                ui.Post(delegate { shownState = (LogoState)(-1); var old = menu; menu = BuildMenu(); tray.ContextMenuStrip = menu; if (old != null) old.Dispose(); UpdateUi(); if (popup != null && !popup.IsDisposed) popup.ThemeChanged(); }, null);
             };
             SystemEvents.DisplaySettingsChanged += delegate { ui.Post(delegate { shownState = (LogoState)(-1); UpdateUi(); }, null); };
             mon.Changed = delegate { ui.Post(delegate { UpdateUi(); }, null); };
@@ -67,6 +70,7 @@ namespace GearBattery
             UpdateUi();
             tray.Visible = true;
             if (!demo) mon.Start();
+            if (UiTestOut != null) { ui.Post(delegate { RunUiTest(); }, null); return; }
             if (openNow) { Popup.StayOpen = true; ui.Post(delegate { TogglePopup(); }, null); }   // --open: abre o popup logo (para rever o desenho)
         }
 
@@ -200,6 +204,7 @@ namespace GearBattery
                 System.IO.File.WriteAllText(args[1], sb.ToString());
                 return;
             }
+            if (args.Length > 1 && args[0] == "--uitest") { UiTestOut = args[1]; args = new[] { "--demo" }; }
             bool created;
             using (var mutex = new Mutex(true, @"Local\GearBattery", out created))
             {
@@ -236,21 +241,35 @@ namespace GearBattery
     // ------------------------------------------------------------------ Pré-visualização (para rever o desenho)
     static class Preview
     {
+        static Device D(string key, string model, DeviceKind k, int lvl, bool chg, bool full)
+        {
+            return new Device { Key = key, Model = model, Kind = k, State = DevState.Ok, Level = lvl, Charging = chg, Full = full };
+        }
+
+        // todos os estados do popup, para rever o UI/UX de uma vez
         public static void Popups(string dir)
         {
-            var ds = new List<Device>
+            Func<Device, string> est = delegate (Device d)
             {
-                new Device { Key = "lg-sl2", Model = "PRO X SUPERLIGHT 2", Kind = DeviceKind.Mouse, State = DevState.Ok, Level = 62 },
-                new Device { Key = "mchose-v9", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset, State = DevState.Ok, Level = 41, Charging = true },
-                new Device { Key = "kb", Model = "Bluetooth keyboard", Kind = DeviceKind.Keyboard, State = DevState.Ok, Level = 9 },
+                if (d.Key == "learn") return null;
+                return d.Charging ? "full in ~1 h 10" : d.Level < 15 ? "~40 min left" : "~14 h left";
             };
-            Func<Device, string> est = delegate (Device d) { return d.Charging ? "full in ~1 h 10" : d.Level < 15 ? "~40 min left" : null; };
-            foreach (float k in new[] { 1f, 1.5f })
+            var scen = new Dictionary<string, List<Device>>
+            {
+                { "1_normal", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 41, true, false) } },
+                { "2_low", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 9, false, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 41, false, false) } },
+                { "3_lowcharging", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 9, true, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 12, false, false) } },
+                { "4_full", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 100, true, true), D("learn", "MCHOSE V9 PRO", DeviceKind.Headset, 77, false, false) } },
+                { "5_one", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 54, false, false) } },
+                { "6_many", new List<Device> { D("lg-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), D("mchose-v9", "MCHOSE V9 PRO", DeviceKind.Headset, 41, true, false),
+                                               D("kb", "Wireless Mechanical Keyboard Ultra Long Name", DeviceKind.Keyboard, 3, false, false), D("aula", "AULA X5 Ultra", DeviceKind.Mouse, 100, false, false) } },
+                { "7_empty", new List<Device>() },
+            };
+            foreach (var sc in scen)
                 foreach (bool dark in new[] { true, false })
-                {
-                    Save(dir, "popup_" + (dark ? "dark" : "light") + "_" + (k * 100) + ".png", k, Theme.Make(dark), Rows.Build(ds, est));
-                    if (k == 1f) Save(dir, "popup_empty_" + (dark ? "dark" : "light") + ".png", k, Theme.Make(dark), new List<Row>());
-                }
+                    Save(dir, sc.Key + "_" + (dark ? "dark" : "light") + "_100.png", 1f, Theme.Make(dark), Rows.Build(sc.Value, est));
+            foreach (float k in new[] { 1.25f, 1.5f, 2f })
+                Save(dir, "1_normal_dark_" + (k * 100) + ".png", k, Theme.Make(true), Rows.Build(scen["6_many"], est));
         }
 
         static void Save(string dir, string name, float k, Theme th, List<Row> rows)

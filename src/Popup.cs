@@ -156,8 +156,8 @@ namespace GearBattery
             using (var f = Fonts.Get(P(16), true))
             {
                 int tx = (int)P(Pad + 32), ty = (int)(hy + P(18) - Txt.Height(g, f) / 2f);
-                Txt.Draw(g, "Gear", f, th.Text, tx, ty);
-                Txt.Draw(g, "Battery", f, th.Accent, tx + Txt.Width(g, "Gear", f), ty);
+                Txt.Draw(g, "Gear", f, th.Text, th.Bg, tx, ty);
+                Txt.Draw(g, "Battery", f, th.Accent, th.Bg, tx + Txt.Width(g, "Gear", f), ty);
             }
 
             float y = P(Pad + Head + Gap);
@@ -166,7 +166,7 @@ namespace GearBattery
                 var r = new RectangleF(P(Pad), y, width - 2 * P(Pad), P(EmptyH));
                 using (var path = Round(r, P(8))) using (var b = new SolidBrush(th.Card)) g.FillPath(b, path);
                 using (var f = Fonts.Get(P(13), false))
-                    TextRenderer.DrawText(g, Strings.NoDevices, f, Rectangle.Round(r), th.Text2,
+                    TextRenderer.DrawText(g, Strings.NoDevices, f, Rectangle.Round(r), th.Text2, th.Card,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
                 return;
             }
@@ -186,7 +186,13 @@ namespace GearBattery
             int ip = (int)P(44);
             Bitmap photo = DeviceImages.Get(row.Key, ip);
             if (photo != null) g.DrawImage(photo, (int)(r.X + P(8)), (int)(r.Y + (r.Height - ip) / 2f), ip, ip);
-            else DeviceGlyphs.Draw(g, row.Kind, th.Text, r.X + P(19), r.Y + P(10), P(22));
+            else
+            {
+                // sem foto: o ícone desenhado numa pastilha do tamanho das fotos, para as linhas alinharem
+                var tile = new RectangleF(r.X + P(10), r.Y + (r.Height - P(40)) / 2f, P(40), P(40));
+                using (var tp = Round(tile, P(10))) using (var tb = new SolidBrush(th.Track)) g.FillPath(tb, tp);
+                DeviceGlyphs.Draw(g, row.Kind, th.Text, tile.X + P(9), tile.Y + P(9), P(22));
+            }
 
             float tx = r.X + P(60);
             // percentagem à direita
@@ -195,12 +201,11 @@ namespace GearBattery
             using (var f = Fonts.Get(P(20), true))
             {
                 pw = Txt.Width(g, pct, f);
-                Txt.Draw(g, pct, f, row.Accent == Accent.Normal ? th.Text : acc, (int)(r.Right - P(12)) - pw, (int)(r.Y + P(9)));
+                Txt.Draw(g, pct, f, row.Accent == Accent.Normal ? th.Text : acc, th.Card, (int)(r.Right - P(12)) - pw, (int)(r.Y + P(9)));
             }
             // nome e detalhe
             using (var f = Fonts.Get(P(14), true))
-                TextRenderer.DrawText(g, row.Model, f, new Rectangle((int)tx, (int)(r.Y + P(10)), (int)(r.Right - P(20) - pw - tx), (int)P(20)), th.Text,
-                    TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+                Txt.Draw(g, Txt.Fit(g, row.Model, f, (int)(r.Right - P(24) - pw - tx)), f, th.Text, th.Card, (int)tx, (int)(r.Y + P(10)));
             float dx = tx;
             if (row.Accent == Accent.Charging)
             {
@@ -208,7 +213,7 @@ namespace GearBattery
                 dx += P(15);
             }
             using (var f = Fonts.Get(P(12), false))
-                Txt.Draw(g, row.Detail, f, row.Accent == Accent.Normal ? th.Text2 : acc, (int)dx, (int)(r.Y + P(31)));
+                Txt.Draw(g, row.Detail, f, row.Accent == Accent.Normal ? th.Text2 : acc, th.Card, (int)dx, (int)(r.Y + P(31)));
 
             // barra de nível
             var bar = new RectangleF(tx, r.Bottom - P(12), r.Right - P(12) - tx, P(4));
@@ -252,7 +257,19 @@ namespace GearBattery
     static class Txt
     {
         const TextFormatFlags F = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-        public static void Draw(Graphics g, string s, Font f, Color c, int x, int y) { TextRenderer.DrawText(g, s, f, new Point(x, y), c, F); }
+        // com a cor do fundo: o ClearType mistura com ela e não com preto (no tema claro o texto ficava carregado)
+        public static void Draw(Graphics g, string s, Font f, Color c, Color back, int x, int y) { TextRenderer.DrawText(g, s, f, new Point(x, y), c, back, F); }
+        // corta com "…" até caber em max píxeis
+        public static string Fit(Graphics g, string s, Font f, int max)
+        {
+            if (string.IsNullOrEmpty(s) || Width(g, s, f) <= max) return s;
+            for (int n = s.Length - 1; n > 0; n--)
+            {
+                string t = s.Substring(0, n).TrimEnd() + "\u2026";
+                if (Width(g, t, f) <= max) return t;
+            }
+            return "\u2026";
+        }
         public static int Width(Graphics g, string s, Font f) { return TextRenderer.MeasureText(g, s, f, new Size(int.MaxValue, int.MaxValue), F).Width; }
         public static int Height(Graphics g, Font f) { return TextRenderer.MeasureText(g, "Ag", f, new Size(int.MaxValue, int.MaxValue), F).Height; }
     }

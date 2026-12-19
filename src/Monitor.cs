@@ -373,7 +373,7 @@ namespace GearBattery
         readonly HidLink mouseWired = new HidLink(0x38A6, 0x2F08, 0xFFA8);
         DateTime lastWired = DateTime.MinValue;
         public Action Changed;
-        System.Threading.Timer timer;
+        System.Threading.Timer timer, late;   // late: um só temporizador para "sem resposta em 2,5 s" (sem prender threads)
 
         public void Start()
         {
@@ -422,8 +422,8 @@ namespace GearBattery
             headLink.Start();
             logi.Start();
             // rede de segurança: os dispositivos já avisam sozinhos, mas pergunta a cada 30 s
+            late = new System.Threading.Timer(delegate { logi.CheckTimeout(); CheckTimeouts(); }, null, 2500, Timeout.Infinite);
             timer = new System.Threading.Timer(delegate { QueryAll(); CheckTimeouts(); }, null, 30000, 30000);
-            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(2500); logi.CheckTimeout(); });
         }
 
         public void RetryOpen() { logi.Retry(); mouseLink.Retry(); mouseWired.Retry(); headLink.Retry(); wiredLink.Retry(); }
@@ -431,7 +431,7 @@ namespace GearBattery
         public void QueryAll()
         {
             QueryMouse(); QueryHeadset(); logi.Query();
-            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(2500); logi.CheckTimeout(); });
+            if (late != null) late.Change(2500, Timeout.Infinite);
         }
 
         void QueryMouse()
@@ -446,7 +446,7 @@ namespace GearBattery
         {
             Headset.LastQuery = DateTime.Now;
             headLink.Send(0x55, 0x65, 0x01);   // BLK read battery
-            ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(2500); CheckTimeouts(); });
+            if (late != null) late.Change(2500, Timeout.Infinite);
         }
 
         void CheckTimeouts()
