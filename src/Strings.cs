@@ -1,0 +1,17 @@
+// Todos os textos que o utilizador vê. Um language pack futuro só precisa de substituir estes valores.
+namespace GearBattery
+{
+    static class Strings
+    {
+        public const string AppName = "GearBattery";
+        public static string NoDevices = "No devices connected";
+        public static string Learning = "learning…";
+        public static string FullyCharged = "fully charged";
+        public static string FullIn = "full in {0}";        // {0}: tempo, ex. "~1 h 10"
+        public static string Left = "{0} left";              // {0}: tempo, ex. "~14 h"
+        public static string StartWithWindows = "Start with Windows";
+        public static string LowBatteryAlert = "Low battery alert";
+        public static string Below = "Below {0}%";
+        public static string Quit = "Quit";
+    }
+}

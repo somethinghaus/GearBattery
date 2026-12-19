@@ -24,10 +24,10 @@ namespace GearBattery
             float r, w, sep;
             switch (px)
             {
-                case 16: r = 5f; w = 2f; sep = 24f; break;
-                case 20: r = 6.5f; w = 2.5f; sep = 20f; break;
-                case 24: r = 8f; w = 3f; sep = 17f; break;
-                case 32: r = 10.5f; w = 4f; sep = 13f; break;
+                case 16: r = 5.75f; w = 2.5f; sep = 22f; break;   // ocupa ~14 px, como os ícones do sistema
+                case 20: r = 7.25f; w = 3f; sep = 19f; break;
+                case 24: r = 8.75f; w = 3.5f; sep = 17f; break;
+                case 32: r = 11.75f; w = 4.5f; sep = 13f; break;
                 default: r = px * 0.33f; w = px * 0.125f; sep = 13f; break;
             }
             Color ink = lightTaskbar ? InkLight : InkDark;
@@ -63,6 +63,22 @@ namespace GearBattery
                     g.DrawArc(pen, rect, a, seg);
                 a += seg + sep;
             }
+        }
+
+        // ícone com canal alfa verdadeiro (PNG dentro de um .ico); Bitmap.GetHicon serrilha as bordas
+        public static Icon ToIcon(Bitmap bmp)
+        {
+            byte[] png;
+            using (var ms = new System.IO.MemoryStream()) { bmp.Save(ms, ImageFormat.Png); png = ms.ToArray(); }
+            var ico = new System.IO.MemoryStream();
+            var w = new System.IO.BinaryWriter(ico);
+            w.Write((short)0); w.Write((short)1); w.Write((short)1);                       // ICONDIR
+            w.Write((byte)(bmp.Width >= 256 ? 0 : bmp.Width)); w.Write((byte)(bmp.Height >= 256 ? 0 : bmp.Height));
+            w.Write((byte)0); w.Write((byte)0); w.Write((short)1); w.Write((short)32);     // ICONDIRENTRY
+            w.Write(png.Length); w.Write(22);
+            w.Write(png); w.Flush();
+            ico.Position = 0;
+            return new Icon(ico, bmp.Width, bmp.Height);
         }
 
         // folha de pré-visualização: cada tamanho e estado, nas barras escura e clara, ampliado 8×

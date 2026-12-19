@@ -1,0 +1,249 @@
+// GearBattery: um ícone na tray; o clique abre o popup com a bateria de cada periférico ligado.
+// Processo normal em modo utilizador: sem hooks, sem drivers, sem tocar noutros processos (seguro com anti-cheats).
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace GearBattery
+{
+    // janela invisível que recebe os avisos de dispositivos ligados/desligados (WM_DEVICECHANGE)
+    class MessageWindow : NativeWindow, IDisposable
+    {
+        readonly Action deviceChange;
+        public MessageWindow(Action deviceChange)
+        {
+            this.deviceChange = deviceChange;
+            CreateHandle(new CreateParams { Caption = "GearBattery", ExStyle = 0x80 });
+        }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0219 && deviceChange != null) deviceChange();
+            base.WndProc(ref m);
+        }
+        public void Dispose() { DestroyHandle(); }
+    }
+
+    class App : ApplicationContext
+    {
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", AppName = "GearBattery";
+        readonly Monitor mon = new Monitor();
+        readonly NotifyIcon tray;
+        readonly MessageWindow msg;
+        readonly SynchronizationContext ui;
+        Popup popup;
+        ContextMenuStrip menu;
+        LogoState shownState = (LogoState)(-1);
+        bool shownLight;
+        int shownSize;
+
+        public App(bool demo, bool openNow)
+        {
+            ui = new WindowsFormsSynchronizationContext();
+            SynchronizationContext.SetSynchronizationContext(ui);
+            Risk.Load();
+            msg = new MessageWindow(delegate { mon.RetryOpen(); });
+
+            tray = new NotifyIcon { Text = AppName };
+            menu = BuildMenu();
+            tray.ContextMenuStrip = menu;
+            tray.MouseUp += delegate (object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) TogglePopup(); };
+            SystemEvents.UserPreferenceChanged += delegate
+            {
+                ui.Post(delegate { shownState = (LogoState)(-1); menu = BuildMenu(); tray.ContextMenuStrip = menu; UpdateUi(); if (popup != null && !popup.IsDisposed) popup.ThemeChanged(); }, null);
+            };
+            SystemEvents.DisplaySettingsChanged += delegate { ui.Post(delegate { shownState = (LogoState)(-1); UpdateUi(); }, null); };
+            mon.Changed = delegate { ui.Post(delegate { UpdateUi(); }, null); };
+
+            if (demo)   // estados falsos para ver o desenho (sem tocar nos dispositivos)
+            {
+                mon.Logitech.State = DevState.Ok; mon.Logitech.Level = 62;
+                mon.Headset.State = DevState.Ok; mon.Headset.Level = 41; mon.Headset.Charging = true;
+            }
+            UpdateUi();
+            tray.Visible = true;
+            if (!demo) mon.Start();
+            if (openNow) { Popup.StayOpen = true; ui.Post(delegate { TogglePopup(); }, null); }   // --open: abre o popup logo (para rever o desenho)
+        }
+
+        void TogglePopup()
+        {
+            if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
+            if ((DateTime.Now - Popup.LastClosed).TotalMilliseconds < 250) return;   // o clique que o fechou
+            popup = Popup.Open(mon, Cursor.Position);
+            popup.FormClosed += delegate { popup = null; ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
+            ThreadPool.QueueUserWorkItem(delegate { mon.QueryAll(); });   // leitura fresca ao abrir
+        }
+
+        void UpdateUi()
+        {
+            LogoState st = Risk.Any(mon.Devices) ? LogoState.Risk : LogoState.Normal;
+            bool light = Theme.ReadLight("SystemUsesLightTheme");
+            int size = SystemInformation.SmallIconSize.Width;
+            if (st != shownState || light != shownLight || size != shownSize)   // só redesenha quando muda
+            {
+                using (var bmp = Logo.Render(size, st, light))
+                {
+                    Icon old = tray.Icon;
+                    tray.Icon = Logo.ToIcon(bmp);
+                    if (old != null) old.Dispose();
+                }
+                shownState = st; shownLight = light; shownSize = size;
+            }
+            tray.Text = Tooltip();
+            if (popup != null && !popup.IsDisposed) popup.Refresh2();
+            else Native.TrimMemory();   // devolve ao Windows a memória que já não é precisa
+        }
+
+        string Tooltip()
+        {
+            var sb = new System.Text.StringBuilder(AppName);
+            foreach (var d in mon.Devices)
+                if (d.Connected) sb.Append("\n" + d.Model + " " + d.Level + "%");
+            string s = sb.ToString();
+            return s.Length > 63 ? s.Substring(0, 63) : s;   // limite do NotifyIcon
+        }
+
+        ContextMenuStrip BuildMenu()
+        {
+            Theme t = Theme.Current();
+            var m = new ContextMenuStrip();
+            m.Renderer = new MenuRenderer(t);
+            m.ShowImageMargin = false;
+            m.ShowCheckMargin = true;
+            m.Padding = new Padding(4);
+            var auto = new ToolStripMenuItem(Strings.StartWithWindows) { Padding = new Padding(4, 6, 4, 6) };
+            auto.Click += delegate { ToggleAutostart(); };
+            var low = new ToolStripMenuItem(Strings.LowBatteryAlert) { Padding = new Padding(4, 6, 4, 6) };
+            foreach (int pct in Risk.Choices)
+            {
+                int p = pct;
+                var it = new ToolStripMenuItem(string.Format(Strings.Below, p)) { Padding = new Padding(4, 6, 4, 6) };
+                it.Click += delegate { Risk.Save(p); UpdateUi(); };
+                low.DropDownItems.Add(it);
+            }
+            ((ToolStripDropDownMenu)low.DropDown).ShowImageMargin = false;
+            ((ToolStripDropDownMenu)low.DropDown).ShowCheckMargin = true;
+            low.DropDown.Renderer = m.Renderer;
+            low.DropDownOpened += delegate
+            {
+                foreach (ToolStripMenuItem it in low.DropDownItems) it.Checked = it.Text == string.Format(Strings.Below, Risk.Threshold);
+                Native.RoundAndTint(low.DropDown.Handle, t.Dark, t.Stroke);
+            };
+            var quit = new ToolStripMenuItem(Strings.Quit) { Padding = new Padding(4, 6, 4, 6) };
+            quit.Click += delegate { tray.Visible = false; Application.Exit(); };
+            m.Items.Add(auto);
+            m.Items.Add(low);
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(quit);
+            m.Opening += delegate { auto.Checked = AutostartEnabled(); };
+            m.Opened += delegate { Native.RoundAndTint(m.Handle, t.Dark, t.Stroke); };
+            m.Closed += delegate { Native.TrimMemory(); };
+            return m;
+        }
+
+        static bool AutostartEnabled()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue(AppName) != null;
+        }
+
+        static void ToggleAutostart()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true))
+            {
+                if (k.GetValue(AppName) != null) k.DeleteValue(AppName);
+                else k.SetValue(AppName, "\"" + Application.ExecutablePath + "\"");
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                tray.Visible = false; tray.Dispose(); msg.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            if (args.Length > 1 && args[0] == "--icons") { Logo.WriteSheet(args[1]); return; }        // ícones da tray em PNG
+            if (args.Length > 1 && args[0] == "--preview") { Preview.Popups(args[1]); return; }      // popups em PNG
+            if (args.Length > 1 && args[0] == "--check")   // diagnóstico: escreve o estado num ficheiro
+            {
+                var m = new Monitor(); m.History.ReadOnly = true; m.Start();
+                Thread.Sleep(3500);
+                var sb = new System.Text.StringBuilder();
+                foreach (var d in m.Devices)
+                    sb.Append(d.Model + ": " + d.State + " " + d.Level + "% charging=" + d.Charging + " full=" + d.Full + "\r\n");
+                System.IO.File.WriteAllText(args[1], sb.ToString());
+                return;
+            }
+            bool created;
+            using (var mutex = new Mutex(true, @"Local\GearBattery", out created))
+            {
+                if (!created) return;
+                try { if (!Native.SetProcessDpiAwarenessContext(new IntPtr(-4))) Native.SetProcessDPIAware(); }
+                catch { try { Native.SetProcessDPIAware(); } catch { } }
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                // Erros na thread da UI: regista e continua (sem diálogo); noutras threads: regista antes de fechar.
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += (s, e) => Log("UI error: " + e.Exception);
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("fatal error: " + e.ExceptionObject);
+                Application.ApplicationExit += delegate { Log("exit"); };
+                Log("start");
+                Application.Run(new App(Array.IndexOf(args, "--demo") >= 0, Array.IndexOf(args, "--open") >= 0));
+            }
+        }
+
+        // Registo mínimo em %LOCALAPPDATA%\GearBattery\log.txt (só arranque, saída e erros; corta a 64 KB).
+        public static void Log(string msg)
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GearBattery");
+                System.IO.Directory.CreateDirectory(dir);
+                string f = System.IO.Path.Combine(dir, "log.txt");
+                if (System.IO.File.Exists(f) && new System.IO.FileInfo(f).Length > 65536) System.IO.File.Delete(f);
+                System.IO.File.AppendAllText(f, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + "\r\n");
+            }
+            catch { }
+        }
+    }
+
+    // ------------------------------------------------------------------ Pré-visualização (para rever o desenho)
+    static class Preview
+    {
+        public static void Popups(string dir)
+        {
+            var ds = new List<Device>
+            {
+                new Device { Key = "lg-sl2", Model = "PRO X SUPERLIGHT 2", Kind = DeviceKind.Mouse, State = DevState.Ok, Level = 62 },
+                new Device { Key = "mchose-v9", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset, State = DevState.Ok, Level = 41, Charging = true },
+                new Device { Key = "kb", Model = "Bluetooth keyboard", Kind = DeviceKind.Keyboard, State = DevState.Ok, Level = 9 },
+            };
+            Func<Device, string> est = delegate (Device d) { return d.Charging ? "full in ~1 h 10" : d.Level < 15 ? "~40 min left" : null; };
+            foreach (float k in new[] { 1f, 1.5f })
+                foreach (bool dark in new[] { true, false })
+                {
+                    Save(dir, "popup_" + (dark ? "dark" : "light") + "_" + (k * 100) + ".png", k, Theme.Make(dark), Rows.Build(ds, est));
+                    if (k == 1f) Save(dir, "popup_empty_" + (dark ? "dark" : "light") + ".png", k, Theme.Make(dark), new List<Row>());
+                }
+        }
+
+        static void Save(string dir, string name, float k, Theme th, List<Row> rows)
+        {
+            int w = (int)(Popup.W * k), h = (int)(Popup.HeightDip(rows.Count) * k);
+            using (var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format24bppRgb))   // texto ClearType precisa de fundo opaco
+            using (var g = Graphics.FromImage(bmp))
+            {
+                Popup.Draw(g, k, th, rows, w);
+                bmp.Save(System.IO.Path.Combine(dir, name));
+            }
+        }
+    }
+}
