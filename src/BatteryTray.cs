@@ -12,7 +12,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
-namespace BatteryTray
+namespace GearBattery
 {
     // ------------------------------------------------------------------ Win32
     static class Native
@@ -246,58 +246,13 @@ namespace BatteryTray
     }
 
     // ------------------------------------------------------------------ Estado
-    enum DevState { NoReceiver, Off, Sleep, Ok }
-
-    class Device
-    {
-        public string Name, Model;
-        public bool IsMouse;
-        public DevState State = DevState.NoReceiver;
-        public int Level;
-        public bool Charging, Full;
-        public DateTime LastQuery, LastReply;
-        int pending = -1, pendingCount;
-
-        // Suaviza a leitura: a bateria oscila entre passos vizinhos (ex.: 30 ↔ 40).
-        // Sem carregar, uma descida precisa de 2 leituras iguais seguidas e uma subida de 3.
-        public void Accept(int raw, bool charging, bool full)
-        {
-            bool wasOk = State == DevState.Ok;
-            bool chargeChanged = charging != Charging || full != Full;
-            Charging = charging; Full = full;
-            if (!wasOk || charging || full || chargeChanged || raw == Level)
-            {
-                Level = raw; pending = -1; pendingCount = 0;
-                return;
-            }
-            if (raw == pending) pendingCount++; else { pending = raw; pendingCount = 1; }
-            if (pendingCount >= (raw > Level ? 3 : 2)) { Level = raw; pending = -1; pendingCount = 0; }
-        }
-
-        public string StatusText
-        {
-            get
-            {
-                switch (State)
-                {
-                    case DevState.NoReceiver: return "Receiver não ligado";
-                    case DevState.Off: return IsMouse ? "Desligado" : "Desligados";
-                    case DevState.Sleep: return IsMouse ? "A dormir" : "Em repouso";
-                }
-                if (Full) return Model + " · carga completa";
-                if (Charging) return Model + " · a carregar";
-                return Model;
-            }
-        }
-    }
-
     // ------------------------------------------------------------------ Histórico e estimativa
     // Uma linha por acontecimento: dispositivo, hora, nível, tipo (I = 1.ª leitura, C = mudança, S = sessão nova), a carregar.
     // A velocidade só é medida entre mudanças (C) dentro do mesmo troço: o momento exato em que o nível muda é o único
     // instante conhecido. Troços partem-se em sessões novas, mudança de carga ou intervalos de mais de 4 h.
     class History
     {
-        struct Rec { public char Dev, Kind; public DateTime T; public int Level; public bool Chg; }
+        struct Rec { public string Dev; public char Kind; public DateTime T; public int Level; public bool Chg; }
         readonly List<Rec> recs = new List<Rec>();
         readonly string path;
         readonly object gate = new object();
@@ -305,18 +260,21 @@ namespace BatteryTray
 
         public History()
         {
-            string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BatteryTray");
+            string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string dir = System.IO.Path.Combine(root, "GearBattery");
             path = System.IO.Path.Combine(dir, "history.csv");
             try
             {
                 System.IO.Directory.CreateDirectory(dir);
+                string old = System.IO.Path.Combine(root, "BatteryTray\\history.csv");   // histórico da v1
+                if (!System.IO.File.Exists(path) && System.IO.File.Exists(old)) System.IO.File.Copy(old, path);
                 if (!System.IO.File.Exists(path)) return;
                 DateTime cutoff = DateTime.Now.AddDays(-45);
                 foreach (var line in System.IO.File.ReadAllLines(path))
                 {
                     var p = line.Split(',');
                     if (p.Length < 5) continue;
-                    var r = new Rec { Dev = p[0][0], T = DateTime.Parse(p[1], null, System.Globalization.DateTimeStyles.RoundtripKind),
+                    var r = new Rec { Dev = MigrateKey(p[0]), T = DateTime.Parse(p[1], null, System.Globalization.DateTimeStyles.RoundtripKind),
                                       Level = int.Parse(p[2]), Kind = p[3][0], Chg = p[4] == "1" };
                     if (r.T > cutoff) recs.Add(r);
                 }
@@ -324,6 +282,14 @@ namespace BatteryTray
                 Rewrite();
             }
             catch { }
+        }
+
+        // a v1 guardava "M" (rato AULA) e "H" (phones MCHOSE)
+        public static string MigrateKey(string old)
+        {
+            if (old == "M") return "aula-x5";
+            if (old == "H") return "mchose-v9";
+            return old;
         }
 
         void Rewrite()
@@ -335,10 +301,10 @@ namespace BatteryTray
 
         static string Line(Rec r) { return r.Dev + "," + r.T.ToString("o") + "," + r.Level + "," + r.Kind + "," + (r.Chg ? "1" : "0"); }
 
-        public void Add(bool mouse, char kind, int level, bool charging)
+        public void Add(string key, char kind, int level, bool charging)
         {
             if (ReadOnly) return;
-            var r = new Rec { Dev = mouse ? 'M' : 'H', Kind = kind, T = DateTime.Now, Level = level, Chg = charging };
+            var r = new Rec { Dev = key, Kind = kind, T = DateTime.Now, Level = level, Chg = charging };
             lock (gate)
             {
                 recs.Add(r);
@@ -347,7 +313,7 @@ namespace BatteryTray
         }
 
         // devolve %/hora: a descer (descarga) ou a subir (carga); NaN se não houver dados
-        void Rates(char dev, bool charging, out double cur, out double hist)
+        void Rates(string dev, bool charging, out double cur, out double hist)
         {
             cur = double.NaN; hist = double.NaN;
             double sumD = 0, sumH = 0;
@@ -384,7 +350,7 @@ namespace BatteryTray
             if (d.State != DevState.Ok) return null;
             if (d.Full) return null;
             double cur, hist;
-            Rates(d.IsMouse ? 'M' : 'H', d.Charging, out cur, out hist);
+            Rates(d.Key, d.Charging, out cur, out hist);
             double rate = !double.IsNaN(cur) && !double.IsNaN(hist) ? (cur + hist) / 2 : !double.IsNaN(hist) ? hist : cur;
             if (double.IsNaN(rate) || rate <= 0) return d.Charging ? "a aprender o carregamento" : "a aprender o consumo";
             double hours = (d.Charging ? 100 - d.Level : d.Level) / rate;
@@ -405,8 +371,10 @@ namespace BatteryTray
     class Monitor
     {
         public readonly History History = new History();
-        public readonly Device Mouse = new Device { Name = "Rato", Model = "AULA X5 Ultra", IsMouse = true };
-        public readonly Device Headset = new Device { Name = "Phones", Model = "MCHOSE V9 PRO" };
+        public readonly Device Mouse = new Device { Key = "aula-x5", Name = "Rato", Model = "AULA X5 Ultra", IsMouse = true };
+        public readonly Device Headset = new Device { Key = "mchose-v9", Name = "Phones", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset };
+        public readonly List<Device> Devices = new List<Device>();
+        public Monitor() { Devices.Add(Mouse); Devices.Add(Headset); }
         readonly HidLink mouseLink = new HidLink(0x38A6, 0x28F9, 0xFFA8);
         readonly HidLink headLink = new HidLink(0x291D, 0x385D, 0xFF90);
         readonly HidLink wiredLink = new HidLink(0x0D8C, 0x0343, 0xFF90);
@@ -453,8 +421,8 @@ namespace BatteryTray
                 if (r.Length >= 4 && r[0] == 0x55 && r[1] == 0x65) { lastWired = DateTime.Now; OnHeadsetReport(r); }
             };
             wiredLink.Start();
-            History.Add(true, 'S', -1, false);    // sessão nova: não medir o tempo em que a app esteve fechada
-            History.Add(false, 'S', -1, false);
+            History.Add(Mouse.Key, 'S', -1, false);    // sessão nova: não medir o tempo em que a app esteve fechada
+            History.Add(Headset.Key, 'S', -1, false);
             mouseLink.OnReport = delegate (byte[] r) { OnMouseReport(r, false); };
             headLink.OnReport = OnHeadsetReport;
             mouseLink.Start();
@@ -536,8 +504,8 @@ namespace BatteryTray
             bool wasOk = d.State == DevState.Ok;
             int lvl = d.Level; bool chg = d.Charging, full = d.Full;
             accept();
-            if (!wasOk) History.Add(d.IsMouse, 'I', d.Level, d.Charging || d.Full);
-            else if (lvl != d.Level || chg != d.Charging || full != d.Full) History.Add(d.IsMouse, 'C', d.Level, d.Charging || d.Full);
+            if (!wasOk) History.Add(d.Key, 'I', d.Level, d.Charging || d.Full);
+            else if (lvl != d.Level || chg != d.Charging || full != d.Full) History.Add(d.Key, 'C', d.Level, d.Charging || d.Full);
         }
 
         void Set(Device d, DevState s)
