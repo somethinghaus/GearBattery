@@ -5,3 +5,7 @@
 !docs/assets/*.png
 !docs/media/**/*.png
 !docs/media/**/*.jpg
+.claude/
+.taste-skill/
+site/shots/
+portfolio/shots/

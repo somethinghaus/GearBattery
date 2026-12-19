@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GearBattery: case study</title>
+<meta name="description" content="How GearBattery, a free and open-source Windows tray app for peripheral battery levels, was thought out, designed and built: problem, principles, identity, interface, engineering, language and quality.">
+<meta name="theme-color" content="#161618">
+<link rel="icon" type="image/png" href="media/logo-dark.png">
+<link rel="preload" href="fonts/red-hat-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/red-hat-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="mark" viewBox="8 8 48 48">
+    <path style="fill:var(--energy,#00E5FF)" d="M54.726 24.285 A24 24 0 0 1 46.981 50.750 L41.259 43.588 A14.833 14.833 0 0 0 46.046 27.232 Z"/>
+    <path style="fill:var(--bars,#F2F2F2)" d="M43.864 52.863 A24 24 0 0 1 16.413 50.250 L22.367 43.279 A14.833 14.833 0 0 0 39.332 44.894 Z"/>
+    <path style="fill:var(--bars,#F2F2F2)" d="M13.750 47.587 A24 24 0 0 1 11.137 20.136 L19.106 24.668 A14.833 14.833 0 0 0 20.721 41.633 Z"/>
+    <path style="fill:var(--bars,#F2F2F2)" d="M13.250 17.019 A24 24 0 0 1 39.715 9.274 L36.768 17.954 A14.833 14.833 0 0 0 20.412 22.741 Z"/>
+  </symbol>
+</svg>
+<a class="skip" href="#main">Skip to the case study</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="GearBattery case study, back to top"><svg aria-hidden="true"><use href="#mark"/></svg>GearBattery <span class="sub">Case study</span></a>
+    <nav aria-label="Chapters">
+      <ol class="lamps">
+        <li><a href="#problem" title="The problem">01<span class="label"> The problem</span></a></li>
+        <li><a href="#principles" title="Principles">02<span class="label"> Principles</span></a></li>
+        <li><a href="#identity" title="Identity">03<span class="label"> Identity</span></a></li>
+        <li><a href="#interface" title="Interface">04<span class="label"> Interface</span></a></li>
+        <li><a href="#engineering" title="Engineering">05<span class="label"> Engineering</span></a></li>
+        <li><a href="#language" title="Language">06<span class="label"> Language</span></a></li>
+        <li><a href="#quality" title="Quality">07<span class="label"> Quality</span></a></li>
+        <li><a href="#open-source" title="Open source">08<span class="label"> Open source</span></a></li>
+      </ol>
+    </nav>
+    <div class="bar-links"><a href="../site/index.html">Product page</a><a href="#open-source">Source</a></div>
+  </div>
+</header>
+
+<main id="main">
+<section class="open" id="top" aria-labelledby="title">
+  <div class="wrap">
+    <div class="open-text">
+      <h1 class="title" id="title"><svg aria-hidden="true"><use href="#mark"/></svg><span>Gear<span class="b">Battery</span></span></h1>
+      <p class="thesis">One tray icon for the battery of every wireless mouse, headset and keyboard, from any brand. Designed to cost nothing at runtime and to stay silent until something is about to run out.</p>
+      <dl class="meta">
+        <dt>Role</dt><dd>Product, identity, UI and engineering</dd>
+        <dt>Year</dt><dd>2026</dd>
+        <dt>Tools</dt><dd>C#, .NET Framework, Windows APIs</dd>
+        <dt>Licence</dt><dd>MIT, free</dd>
+      </dl>
+    </div>
+    <figure class="open-figure">
+      <div class="desk">
+        <img class="popup" src="media/1_normal_dark_200.png" width="640" height="712" alt="The GearBattery popup in the dark theme: a mouse at 62% with about 14 hours left, a headset charging at 41% and full in about 1 hour 10, a keyboard at 3% in orange with about 40 minutes left, and a second mouse at 100%.">
+        <div class="taskbar" aria-hidden="true">
+          <span class="tray-slot"><img src="media/icon_16_normal_dark.png" srcset="media/icon_16_normal_dark.png 1x, media/icon_32_normal_dark.png 2x" width="16" height="16" alt=""></span>
+          <span class="clock">18:42<br>19/12/2026</span>
+        </div>
+      </div>
+      <figcaption class="caption">Click the tray icon, and the popup opens above the taskbar with one row per connected device. Shown at 200% scale. Demo data.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="chapter" id="problem" aria-labelledby="h-problem">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">01</span><h2 id="h-problem">The problem</h2></header>
+    <div class="grid">
+      <div class="prose">
+        <p class="lede">Every peripheral brand ships its own background app just to show a battery level. People still find out their mouse or headset is dead in the middle of a match.</p>
+        <p>Competitive PC players often mix brands: a wireless mouse from one maker, a headset from another. Each wants its own hub open (Logitech G HUB, Razer Synapse, SteelSeries GG). They start with Windows, they are heavy, and they show notifications.</p>
+        <p>This started as one person's itch. A player on FACEIT, talking on TeamSpeak, wanted to close the vendor apps for good and still see at a glance, after an alt-tab, whether anything needed charging. There was one more constraint: players distrust anything that runs next to an anti-cheat. The tool had to be visibly harmless.</p>
+        <p class="muted">It became GearBattery, a free and open-source Windows app: one icon next to the clock, a popup with every connected device, its charge and how long it will last.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="chapter" id="principles" aria-labelledby="h-principles">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">02</span><h2 id="h-principles">Principles</h2></header>
+    <div class="grid">
+      <ul class="principles">
+        <li>
+          <h3>Invisible cost</h3>
+          <p>The app must never be the reason a game stutters or an anti-cheat complains.</p>
+          <p class="shows">A single 160 KB exe, no polling loops, about <em>3–5 MB</em> of memory in use.</p>
+        </li>
+        <li>
+          <h3>Honest numbers</h3>
+          <p>Drain depends on polling rate, RGB and volume. A time estimate is only shown once it has been learned.</p>
+          <p class="shows">Until then the row says <em>learning…</em> instead of guessing.</p>
+        </li>
+        <li>
+          <h3>Silence until it matters</h3>
+          <p>The icon stays neutral while everything is fine and changes only when a device is at risk. The app never plays a sound.</p>
+          <p class="shows">Reminders wait while a game or video is full screen.</p>
+        </li>
+        <li>
+          <h3>Neutral across brands</h3>
+          <p>The app belongs to the player's setup, not to any one peripheral maker. No brand's colours or shapes.</p>
+          <p class="shows">One protocol at a time, starting with the gear the pros use: Logitech, then Razer, ZOWIE, SteelSeries and HyperX.</p>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="chapter" id="identity" aria-labelledby="h-identity">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">03</span><h2 id="h-identity">Identity</h2></header>
+    <div class="grid">
+      <div class="prose">
+        <p class="lede">The brief was strict. The 16 px tray icon comes first, monochrome by default, colour only as a signal, and the risk state must change the shape, not only the colour.</p>
+        <p>It asked for a symbol that could be described by rules (grid, radii, stroke, angles), worked out the way Kamekura or the Japanese <i>kamon</i> are: one idea, one geometric gesture. It ruled out generic lightning bolts, circuits and hexagons, mascots, gradients and glow, and anything that looks generated.</p>
+      </div>
+
+      <h3 class="sub-head">Naming</h3>
+      <div class="prose">
+        <p>The name says what the app does: the battery of your gear. Every candidate was checked against existing apps before it was proposed.</p>
+      </div>
+
+      <h3 class="sub-head">Bar Arc</h3>
+      <div class="prose">
+        <p>A battery gauge bent into a dial: an open ring cut into four bars. The first bar, next to the opening, is the energy. When a device is at risk, only that bar stays lit, in orange, and the other three dim. Each bar that goes out is charge that has gone.</p>
+        <p>The construction follows the golden ratio on a 64-unit grid. Every radius is the previous one divided by φ.</p>
+      </div>
+
+      <div class="plate-full">
+        <div class="plate construction">
+          <svg class="drawing" id="construction" viewBox="-19 -3 88 74" role="img" aria-labelledby="c-title c-desc">
+            <title id="c-title">Construction of the Bar Arc symbol</title>
+            <desc id="c-desc">A 64-unit grid with its centre at 32,32. Five concentric circles with radii 24, 14.83, 9.17, 5.67 and 3.50, each the previous divided by phi. The ring runs from the first circle to the second, so its stroke, 9.17, equals the third radius. An opening of 52.5 degrees, 360 divided by phi to the fourth, is centred at 45 degrees, top right. Four bars of 70.1 degrees with 9 degree gaps; the first bar, clockwise from the opening, is the energy bar.</desc>
+            <g aria-hidden="true">
+              <g class="g-fine">
+                <path d="M4 0V64M8 0V64M12 0V64M20 0V64M24 0V64M28 0V64M36 0V64M40 0V64M44 0V64M52 0V64M56 0V64M60 0V64M0 4H64M0 8H64M0 12H64M0 20H64M0 24H64M0 28H64M0 36H64M0 40H64M0 44H64M0 52H64M0 56H64M0 60H64"/>
+              </g>
+              <g class="g-major"><path d="M16 0V64M48 0V64M0 16H64M0 48H64"/></g>
+              <rect class="g-frame" x="0" y="0" width="64" height="64"/>
+              <path class="axis" d="M32 -2V66M-2 32H66"/>
+              <path class="dim" d="M31 32H33M32 31V33"/>
+              <g class="ring">
+                <path class="seg energy" d="M54.726 24.285 A24 24 0 0 1 46.981 50.750 L41.259 43.588 A14.833 14.833 0 0 0 46.046 27.232 Z"/>
+                <path class="seg" d="M43.864 52.863 A24 24 0 0 1 16.413 50.250 L22.367 43.279 A14.833 14.833 0 0 0 39.332 44.894 Z"/>
+                <path class="seg" d="M13.750 47.587 A24 24 0 0 1 11.137 20.136 L19.106 24.668 A14.833 14.833 0 0 0 20.721 41.633 Z"/>
+                <path class="seg" d="M13.250 17.019 A24 24 0 0 1 39.715 9.274 L36.768 17.954 A14.833 14.833 0 0 0 20.412 22.741 Z"/>
+              </g>
+              <g class="circles">
+                <circle class="circ" cx="32" cy="32" r="24"/>
+                <circle class="circ" cx="32" cy="32" r="14.833"/>
+                <circle class="circ" cx="32" cy="32" r="9.167"/>
+                <circle class="circ" cx="32" cy="32" r="5.666"/>
+                <circle class="circ" cx="32" cy="32" r="3.502"/>
+              </g>
+              <g class="annot">
+                <!-- opening -->
+                <path class="dim" d="M32 32L41.322 4.539M32 32L59.461 22.678"/>
+                <path class="axis" d="M32 32L52.506 11.494"/>
+                <path class="dim-arc" d="M40.679 6.433A27 27 0 0 1 57.567 23.321"/>
+                <text class="big" x="55.5" y="7.4">52.5°</text>
+                <text x="55.5" y="10">= 360° / φ⁴</text>
+                <text x="55.5" y="12.4">centred at 45°</text>
+                <!-- radii on the 135° ray -->
+                <path class="lead" d="M32 32L13.5 50.5"/>
+                <circle class="dot" cx="29.524" cy="34.476" r="0.32"/>
+                <circle class="dot" cx="27.994" cy="36.006" r="0.32"/>
+                <circle class="dot" cx="25.518" cy="38.482" r="0.32"/>
+                <circle class="dot" cx="21.511" cy="42.489" r="0.32"/>
+                <circle class="dot" cx="15.029" cy="48.971" r="0.32"/>
+                <path class="lead" d="M29.524 34.476L-2 36.5M27.994 36.006L-2 40.5M25.518 38.482L-2 44.5M21.511 42.489L-2 48.5M15.029 48.971L-2 52.5"/>
+                <text x="-3" y="37" text-anchor="end"><tspan class="lbl">3.50</tspan> r₅</text>
+                <text x="-3" y="41" text-anchor="end"><tspan class="lbl">5.67</tspan> r₄</text>
+                <text x="-3" y="45" text-anchor="end"><tspan class="lbl">9.17</tspan> r₃</text>
+                <text x="-3" y="49" text-anchor="end"><tspan class="lbl">14.83</tspan> r₂</text>
+                <text x="-3" y="53" text-anchor="end"><tspan class="lbl">24</tspan> r₁</text>
+                <text x="-3" y="58" text-anchor="end">rₙ₊₁ = rₙ / φ</text>
+                <!-- stroke -->
+                <path class="lead" d="M8 32L-2 27.5"/>
+                <path class="dim" d="M8 30.6V33.4M17.167 30.6V33.4M8 32H17.167"/>
+                <text x="-3" y="26.4" text-anchor="end"><tspan class="lbl">ring r₁ → r₂</tspan></text>
+                <text x="-3" y="28.4" text-anchor="end">stroke 9.17 = r₃</text>
+                <!-- centre -->
+                <text x="0" y="68">64-unit grid</text>
+                <text x="64" y="68" text-anchor="end">φ = 1.618</text>
+              </g>
+            </g>
+          </svg>
+          <div>
+            <div class="toggle" role="group" aria-label="Symbol state">
+              <button type="button" aria-pressed="true" data-state="normal"><span class="lamp c"></span>Normal</button>
+              <button type="button" aria-pressed="false" data-state="risk"><span class="lamp r"></span>At risk</button>
+            </div>
+            <dl class="legend">
+              <div><dt>Grid, centre</dt><dd>64 units, 32,32</dd></div>
+              <div><dt>Radii, ÷ φ</dt><dd>24 · 14.83 · 9.17 · 5.67 · 3.50</dd></div>
+              <div><dt>Ring</dt><dd>r₁ to r₂</dd></div>
+              <div><dt>Stroke</dt><dd>9.17 = r₃</dd></div>
+              <div><dt>Opening</dt><dd>360° / φ⁴ = 52.5°</dd></div>
+              <div><dt>Opening centred at</dt><dd>45°, top right</dd></div>
+              <div><dt>Bars</dt><dd>4 × 70.1°, 9° apart</dd></div>
+              <div><dt>At risk</dt><dd>bar 1 orange, 2–4 at 30%</dd></div>
+            </dl>
+            <p class="legend-note">Switch to "At risk": the shape changes, not only the colour. Three bars dim, so the state reads even without colour vision.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub-head">At 16 pixels, the grid wins</h3>
+      <div class="prose">
+        <p>On a 16 px tray icon the golden-ratio radii land between pixels and turn to mush. The small sizes are drawn separately. At 16 px the ring has a radius of 5.75 with a 2.5 px stroke, and the gaps between bars widen to 22° so they survive. The 52.5° opening is kept. 20, 24 and 32 px each get their own radius, stroke and spacing.</p>
+      </div>
+      <div class="plate-full">
+        <div class="plate pixels">
+          <figure>
+            <div class="pix">
+              <img src="media/icon_16_normal_dark.png" width="16" height="16" alt="The 16 pixel tray icon, normal state, enlarged 16 times on its pixel grid.">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ghost" cx="8" cy="8" r="7"/><circle class="ghost" cx="8" cy="8" r="4.5"/></svg>
+            </div>
+            <figcaption class="pix-cap">Normal, 16 × 16 px</figcaption>
+          </figure>
+          <figure>
+            <div class="pix">
+              <img src="media/icon_16_risk_dark.png" width="16" height="16" alt="The 16 pixel tray icon at risk, enlarged: one orange bar, three dimmed bars.">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ghost" cx="8" cy="8" r="7"/><circle class="ghost" cx="8" cy="8" r="4.5"/></svg>
+            </div>
+            <figcaption class="pix-cap">At risk, 16 × 16 px</figcaption>
+          </figure>
+          <div class="realsize-wrap">
+            <div class="realsize" role="table" aria-label="Tray icon at real size on dark and light taskbars">
+              <div role="row" style="display:contents"><span role="columnheader"></span><span class="hd" role="columnheader">16</span><span class="hd" role="columnheader">20</span><span class="hd" role="columnheader">24</span><span class="hd" role="columnheader">32</span></div>
+              <div role="row" style="display:contents"><span role="rowheader">Dark, normal</span>
+                <span class="cell dk" role="cell"><img src="media/icon_16_normal_dark.png" width="16" height="16" alt="16 px"></span>
+                <span class="cell dk" role="cell"><img src="media/icon_20_normal_dark.png" width="20" height="20" alt="20 px"></span>
+                <span class="cell dk" role="cell"><img src="media/icon_24_normal_dark.png" width="24" height="24" alt="24 px"></span>
+                <span class="cell dk" role="cell"><img src="media/icon_32_normal_dark.png" width="32" height="32" alt="32 px"></span></div>
+              <div role="row" style="display:contents"><span role="rowheader">Dark, at risk</span>
+                <span class="cell dk" role="cell"><img src="media/icon_16_risk_dark.png" width="16" height="16" alt="16 px"></span>
+                <span class="cell dk" role="cell"><img src="media/icon_20_risk_dark.png" width="20" height="20" alt="20 px"></span>
+                <span class="cell dk" role="cell"><img src="media/icon_24_risk_dark.png" width="24" height="24" alt="24 px"></span>
+                <span class="cell dk" role="cell"><img src="media/icon_32_risk_dark.png" width="32" height="32" alt="32 px"></span></div>
+              <div role="row" style="display:contents"><span role="rowheader">Light, normal</span>
+                <span class="cell lt" role="cell"><img src="media/icon_16_normal_light.png" width="16" height="16" alt="16 px"></span>
+                <span class="cell lt" role="cell"><img src="media/icon_20_normal_light.png" width="20" height="20" alt="20 px"></span>
+                <span class="cell lt" role="cell"><img src="media/icon_24_normal_light.png" width="24" height="24" alt="24 px"></span>
+                <span class="cell lt" role="cell"><img src="media/icon_32_normal_light.png" width="32" height="32" alt="32 px"></span></div>
+              <div role="row" style="display:contents"><span role="rowheader">Light, at risk</span>
+                <span class="cell lt" role="cell"><img src="media/icon_16_risk_light.png" width="16" height="16" alt="16 px"></span>
+                <span class="cell lt" role="cell"><img src="media/icon_20_risk_light.png" width="20" height="20" alt="20 px"></span>
+                <span class="cell lt" role="cell"><img src="media/icon_24_risk_light.png" width="24" height="24" alt="24 px"></span>
+                <span class="cell lt" role="cell"><img src="media/icon_32_risk_light.png" width="32" height="32" alt="32 px"></span></div>
+            </div>
+            <p class="pix-cap">Real size, as rendered by the app. Dashed circles on the enlargements show the ring's outer and inner edge at 16 px.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="sub-head">Palette: Electric Cyan</h3>
+      <div class="prose">
+        <p>Colours tied to energy, like dashboard tell-tales, but flat and sober. Cyan means energy and charging, orange means risk, and nothing else gets colour. Three other palettes were drawn and dropped: lime with orange, all orange, all lime.</p>
+      </div>
+      <div class="palette" role="list">
+        <div class="sw ground" role="listitem"><span class="role">Ground</span><span><span class="hex">#161618</span><br><span class="ratio">Popup background, dark theme</span></span></div>
+        <div class="sw ink" role="listitem"><span class="role">Text</span><span><span class="hex">#F2F2F2</span><br><span class="ratio">16.1 : 1 on ground</span></span></div>
+        <div class="sw cyan" role="listitem"><span class="role">Energy</span><span><span class="hex">#00E5FF</span><br><span class="ratio">11.8 : 1 on ground</span></span></div>
+        <div class="sw risk" role="listitem"><span class="role">Risk</span><span><span class="hex">#FF4A1C</span><br><span class="ratio">5.4 : 1 on ground</span></span></div>
+      </div>
+      <div class="wordmark">
+        <div class="wm" aria-label="GearBattery wordmark"><svg aria-hidden="true"><use href="#mark"/></svg><span>Gear<b>Battery</b></span></div>
+        <p>The wordmark: "Gear" in ink, "Battery" in cyan, semibold geometric sans. Inside the app it is set in Segoe UI Variable, like the rest of Windows.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="chapter" id="interface" aria-labelledby="h-interface">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">04</span><h2 id="h-interface">Interface</h2></header>
+    <div class="grid">
+      <div class="prose">
+        <p class="lede">One icon in the tray, and a popup when you click it.</p>
+        <p>A widget drawn in the taskbar would need window hooks and fullscreen detection, both things an anti-cheat might question. One icon is calmer and safer. Clicking it opens a popup that lists only the devices that are connected; anything off or out of range is noise and gets no row.</p>
+      </div>
+
+      <h3 class="sub-head">Every state, drawn and checked</h3>
+      <div class="prose">
+        <p>Each state was reviewed at 100 to 200% scale. Long names end in an ellipsis. Drawn icons sit on a tile the size of a photo, so rows line up whether a device has a picture or not. Times appear only once learned.</p>
+      </div>
+      <div class="states">
+        <figure><img src="media/1_normal_dark_100.png" width="320" height="212" loading="lazy" alt="Popup, normal: mouse 62%, about 14 hours left; headset 41%, about 14 hours left."><figcaption><b>Normal.</b> Neutral bars, no colour.</figcaption></figure>
+        <figure><img src="media/2_low_dark_100.png" width="320" height="212" loading="lazy" alt="Popup, low: mouse at 9% in orange with about 40 minutes left."><figcaption><b>Low.</b> The row, its bar and the tray icon turn orange.</figcaption></figure>
+        <figure><img src="media/3_lowcharging_dark_100.png" width="320" height="212" loading="lazy" alt="Popup: mouse at 9% charging in cyan, full in about 1 hour 10; headset at 12% in orange with about 40 minutes left."><figcaption><b>Low, charging.</b> Charging wins over risk: cyan, with time until full.</figcaption></figure>
+        <figure><img src="media/4_full_dark_100.png" width="320" height="212" loading="lazy" alt="Popup: mouse fully charged at 100% in cyan; headset at 77% showing learning… instead of a time."><figcaption><b>Full, and learning.</b> No time is shown until the drain is learned.</figcaption></figure>
+        <figure><img src="media/5_one_dark_100.png" width="320" height="140" loading="lazy" alt="Popup with a single device."><figcaption><b>One device.</b> The popup shrinks to fit.</figcaption></figure>
+        <figure><img src="media/6_many_dark_100.png" width="320" height="356" loading="lazy" alt="Popup with four devices, one long name ending in an ellipsis."><figcaption><b>Many.</b> Four devices, one long name cut with an ellipsis.</figcaption></figure>
+        <figure><img src="media/7_empty_dark_100.png" width="320" height="128" loading="lazy" alt="Popup with no devices connected: one quiet line."><figcaption><b>None connected.</b> One quiet line.</figcaption></figure>
+      </div>
+
+      <h3 class="sub-head">Risk is a shape, not only a colour</h3>
+      <div class="pair">
+        <figure><img src="media/icon_32_normal_dark.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon, normal, enlarged 4 times."><figcaption>Normal</figcaption></figure>
+        <figure><img src="media/icon_32_risk_dark.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon at risk, enlarged 4 times."><figcaption>At risk</figcaption></figure>
+        <p class="note">For colour-blind players, and for anyone glancing after an alt-tab, the icon loses three bars when a device is at risk. A device is at risk below its alert level (15% by default, 5 to 25% in Settings).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="light" aria-labelledby="h-light">
+    <div class="wrap">
+      <div class="grid">
+        <h3 class="sub-head" id="h-light">On a light taskbar</h3>
+        <div class="prose">
+          <p>The Windows theme can be light, so every state exists twice. The bright accents fail on white, so the light theme gets darker variants. The first light build also looked heavy: ClearType was blending text against black. It was fixed by drawing text against its real background colour.</p>
+        </div>
+        <div class="states">
+          <figure><img src="media/1_normal_light_100.png" width="320" height="212" loading="lazy" alt="Popup, light theme, normal."><figcaption><b>Normal</b></figcaption></figure>
+          <figure><img src="media/2_low_light_100.png" width="320" height="212" loading="lazy" alt="Popup, light theme, mouse at 9% in dark orange."><figcaption><b>Low</b></figcaption></figure>
+          <figure><img src="media/3_lowcharging_light_100.png" width="320" height="212" loading="lazy" alt="Popup, light theme, low while charging, in dark cyan."><figcaption><b>Low, charging</b></figcaption></figure>
+          <figure><img src="media/6_many_light_100.png" width="320" height="356" loading="lazy" alt="Popup, light theme, four devices."><figcaption><b>Many</b></figcaption></figure>
+        </div>
+        <div class="light-accents">
+          <div><i style="background:#007C8C"></i><b>#007C8C</b><span>Energy on light, 4.4 : 1 on the light taskbar</span></div>
+          <div><i style="background:#C2360A"></i><b>#C2360A</b><span>Risk on light, 5.0 : 1 on the light taskbar</span></div>
+        </div>
+        <div class="pair">
+          <figure><img src="media/icon_32_normal_light.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon for a light taskbar, normal, enlarged."><figcaption>Normal, light taskbar</figcaption></figure>
+          <figure><img src="media/icon_32_risk_light.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon for a light taskbar, at risk, enlarged."><figcaption>At risk, light taskbar</figcaption></figure>
+          <p class="note">The tray icon always follows the taskbar, even when the popup's theme is forced in Settings.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap after-light">
+    <div class="grid">
+      <h3 class="sub-head">Menu and Settings, in the Windows 11 style</h3>
+      <div class="prose">
+        <p>It is drawn in the Windows 11 style, with three items: Open, Settings, Quit.</p>
+        <p>Renaming devices and the other options needed a home. The app was also expected to reach people who are not gamers.</p>
+      </div>
+      <div class="settings">
+        <div class="scroller" tabindex="0" role="region" aria-label="Settings window, scrollable screenshot">
+          <img src="media/settings_en-US.png" width="583" height="2095" loading="lazy" alt="The Settings window in the dark theme. General: start with Windows, language, theme, time estimates, keyboard shortcut. Alerts: low battery level, charge reminder, fully charged notice. Devices: for each device, name, picture, own alert level and visibility. About and Reset.">
+        </div>
+        <ul class="decisions">
+          <li><b>One Windows 11 style page</b>Changes apply at once, no Save button. It exists only while open, to keep the app at a few megabytes.</li>
+          <li><b>Keyboard shortcut, off by default</b>Uses RegisterHotKey, so Windows only reports that exact combination: no keyboard hook. Combinations that would swallow typing are refused, with a reason.</li>
+        </ul>
+      </div>
+
+      <h3 class="sub-head">Device glyphs</h3>
+      <div class="prose">
+        <p>Filled Material Symbols (Apache 2.0, credited in the notice), drawn from their SVG paths so they stay sharp at every scale. Filled shapes hold up next to real device photos where thin outlines look unfinished.</p>
+      </div>
+      <div class="tiles" aria-label="The mouse, headset and keyboard glyphs">
+        <img src="media/glyph_mouse.png" width="80" height="80" loading="lazy" alt="Mouse glyph">
+        <img src="media/glyph_headset.png" width="80" height="80" loading="lazy" alt="Headset glyph">
+        <img src="media/glyph_keyboard.png" width="80" height="80" loading="lazy" alt="Keyboard glyph">
+      </div>
+      <div class="prose" style="margin-top: var(--s5)">
+        <p>Players can also use a photo of their own device. Official product photos are the brands' copyright and cannot ship in an open-source repo, so each person adds their own: right-click, Device pictures, Choose picture. A white background is removed automatically, including white areas enclosed by the device, like the inside of a headband, while small highlights stay. The device is then cropped, centred and saved at 128 px.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="chapter" id="engineering" aria-labelledby="h-engineering">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">05</span><h2 id="h-engineering">Engineering</h2></header>
+    <div class="grid">
+      <div class="prose">
+        <p class="lede">C# 5 on .NET Framework 4, which ships with Windows, compiled with the compiler Windows already has. One file, no installer, no dependencies, no network.</p>
+        <p>Rust or C++ would have used 1 to 2 MB of RAM, but meant a full rewrite for a difference nobody would feel. Electron, Tauri or WebView2 would have used 30 to 150 MB, against the product's own promise.</p>
+      </div>
+      <div class="facts">
+        <div><span class="v">160 KB</span><span class="k">The whole app, a single exe</span></div>
+        <div><span class="v">0</span><span class="k">Polling loops. It waits for Windows to report device changes and for devices to report their battery.</span></div>
+        <div><span class="v">3</span><span class="k">Brand readers so far (Logitech, AULA, MCHOSE), each chosen by USB vendor and product ID</span></div>
+      </div>
+
+      <h3 class="sub-head">Measured, missed, fixed</h3>
+      <div class="prose">
+        <p>The budget was under 0.5 s of CPU per 5 minutes in steady state. Each run was measured on a Windows 11 PC with 12 logical cores and two devices connected, sampled every 30 s for 5 minutes with the app running normally.</p>
+      </div>
+      <div class="runs">
+        <table>
+          <thead><tr><th scope="col">Run</th><th scope="col">What changed</th><th scope="col">CPU</th><th scope="col">Memory in use</th><th scope="col">Against the budget</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="run">Run 1</td>
+              <td>Rescans every 5 s for each absent device</td>
+              <td><span class="figure">0.02%</span>steady (0.63 s in 240 s); 0.05% including start-up</td>
+              <td><span class="figure">4.5–4.7 MB</span>peak 36.8 MB at start-up, then trimmed</td>
+              <td><span class="figure miss">0.78 s</span><span class="miss">Missed.</span> Re-enumerating HID devices every 5 s. Windows already announces plugged devices, so the fallback became 60 s.</td>
+            </tr>
+            <tr>
+              <td class="run">Run 2</td>
+              <td>Rescans every 60 s</td>
+              <td><span class="figure">2.27 s</span>in 300 s, with a 0.94 s burst</td>
+              <td><span class="figure">423 → 533</span>handles, climbing</td>
+              <td><span class="miss">New problems.</span> A burst of "device changed" messages rescanned every device each time, and every poll parked a thread for 2.5 s waiting for a reply.</td>
+            </tr>
+            <tr class="final">
+              <td class="run">Run 3</td>
+              <td>One timeout timer; device-change messages coalesced</td>
+              <td><span class="figure">0.009%</span>0.31 s in 5 minutes</td>
+              <td><span class="figure">~3 MB</span>peak 36.7 MB at start-up, then trimmed</td>
+              <td><span class="figure met">0.31 s</span><span class="met">Met.</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="caption">CPU is in Task Manager terms, a share of all cores. The public figure is "about 0.01–0.05% CPU and 3–5 MB". Private bytes stay at 19–24 MB, mostly memory the .NET runtime commits without keeping in RAM.</p>
+      </div>
+
+      <h3 class="sub-head">Safe next to an anti-cheat</h3>
+      <div class="prose">
+        <p>The posture was confirmed by an independent security review before release. It is a description of what the code does, not a guarantee from any anti-cheat vendor; the code is open for anyone to check.</p>
+      </div>
+      <div class="twocol">
+        <div>
+          <h4>It never</h4>
+          <ul>
+            <li>installs hooks, injects input or loads drivers</li>
+            <li>opens, reads or scans another process</li>
+            <li>draws over a game</li>
+            <li>touches the network</li>
+          </ul>
+        </div>
+        <div>
+          <h4>It only</h4>
+          <ul>
+            <li>opens the vendor battery channel of each device, not its input channel</li>
+            <li>sends battery queries</li>
+            <li>asks Windows read-only questions, such as whether something is full screen</li>
+            <li>listens for one registered shortcut, if the user sets one</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 class="sub-head">Speaking Logitech HID++ 2.0</h3>
+      <div class="prose">
+        <p>There is no universal battery protocol; each brand gets its own reader, picked by USB vendor and product ID. For the Logitech mouse on its LIGHTSPEED receiver, the app discovers features through the root feature, then reads Unified Battery (0x1004), Battery Status (0x1000) or Battery Voltage (0x1001), whichever the device has. It uses its own software ID, 0x0B, so its replies never get mixed up with Logitech G HUB's and both can run at once.</p>
+      </div>
+      <div class="frame">
+        <div class="bytes" role="img" aria-label="A 20-byte HID++ long report: 0x11 report ID, 0x01 device index, 0x06 feature index, 0x1B function 1 with software ID 0x0B, then 16 parameter bytes.">
+          <div><span class="v">11</span><span class="k">Long report,<br>20 bytes</span></div>
+          <div><span class="v">01</span><span class="k">Device index<br>on the receiver</span></div>
+          <div><span class="v">06</span><span class="k">Feature index,<br>found by discovery</span></div>
+          <div><span class="v swid">1B</span><span class="k">Function 1 · software<br>ID 0x0B</span></div>
+          <div><span class="v">00 …</span><span class="k">16 parameter<br>bytes</span></div>
+          <div></div>
+        </div>
+        <p class="caption">The request frame, as the unit test checks it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="chapter" id="language" aria-labelledby="h-language">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">06</span><h2 id="h-language">Language</h2></header>
+    <div class="grid">
+      <div class="prose">
+        <p class="lede">15 languages, each a plain text file inside the exe, so anyone can contribute a translation on GitHub.</p>
+        <p class="codes">en-US en-GB pt-PT pt-BR es fr de it pl ru tr ja ko zh-Hans zh-Hant</p>
+        <p>The app follows the Windows language unless one is picked in Settings. Tests check that every language has every text with the same placeholders. An automated run opens Settings and the popup in every language and fails if any text is cut, sits under a button, or a button is too narrow.</p>
+        <p>That run caught Japanese, Korean and Chinese falling back to a taller font that touched the level bar. Each now uses its own Windows UI font, with the brand and the percentages kept in Segoe. The translations were machine-assisted and still need native speakers before launch.</p>
+      </div>
+      <figure class="langs" tabindex="0" role="region" aria-label="All 15 languages, scrollable">
+        <img src="media/all-languages.png" width="1660" height="1168" loading="lazy" alt="The popup rendered in all 15 languages side by side: de, en-GB, en-US, es, fr, it, ja, ko, pl, pt-BR, pt-PT, ru, tr, zh-Hans and zh-Hant.">
+      </figure>
+      <div class="cjk">
+        <figure><img src="media/lang_ja_200.png" width="640" height="712" loading="lazy" alt="Popup in Japanese at 200% scale."><figcaption>Japanese</figcaption></figure>
+        <figure><img src="media/lang_ko_200.png" width="640" height="712" loading="lazy" alt="Popup in Korean at 200% scale."><figcaption>Korean</figcaption></figure>
+        <figure><img src="media/lang_zh-Hans_200.png" width="640" height="712" loading="lazy" alt="Popup in Simplified Chinese at 200% scale."><figcaption>Simplified Chinese</figcaption></figure>
+      </div>
+      <div class="cjk">
+        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in Japanese, scrollable"><img src="media/settings_ja.png" width="583" height="2095" loading="lazy" alt="The Settings window in Japanese."></div><figcaption>Settings, Japanese</figcaption></figure>
+        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in Korean, scrollable"><img src="media/settings_ko.png" width="583" height="2095" loading="lazy" alt="The Settings window in Korean."></div><figcaption>Settings, Korean</figcaption></figure>
+        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in German, scrollable"><img src="media/settings_de.png" width="583" height="2207" loading="lazy" alt="The Settings window in German."></div><figcaption>Settings, German</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="chapter" id="quality" aria-labelledby="h-quality">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">07</span><h2 id="h-quality">Quality</h2></header>
+    <div class="grid">
+      <div class="prose">
+        <p class="lede">Written design first, then a plan, then test-first code, one commit per task.</p>
+      </div>
+      <ol class="steps">
+        <li>Brainstorm</li><li>Written design</li><li>Plan, 7 tasks</li><li>Test-first, one commit each</li><li>Two independent reviews</li>
+      </ol>
+      <div class="prose" style="margin-top: var(--s4)">
+        <p><b>49 unit tests</b> run from a second exe built from the same sources, with no test framework: HID++ framing, the risk rule, popup rows, icon rendering, language files. A separate interaction run drives the real windows: open from the icon, a second click closes, Esc closes, clicking elsewhere closes, unplugging a device with the popup open shrinks it and keeps it on the taskbar, risk and charging icon states, the tooltip and the menu. The shortcut was tested with a real keypress.</p>
+        <p>Before release, two fresh reviewers read the whole branch, one for code and one for security and anti-cheat. Verdict: safe with anti-cheats. They found six real problems, and each was fixed test-first.</p>
+      </div>
+      <ol class="findings">
+        <li><span><b>The fully-charged notice never fired</b>with real devices.</span></li>
+        <li><span><b>The Settings window leaked handles</b>each time it rebuilt.</span></li>
+        <li><span><b>A 12 MP photo import used about 200 MB</b>of memory.</span></li>
+        <li><span><b>An unknown Logitech cable device</b>could hide the mouse for good.</span></li>
+        <li><span><b>One corrupt history line</b>dropped every line after it.</span></li>
+        <li><span><b>A device-declared report length</b>could overflow the read buffer.</span></li>
+      </ol>
+      <div class="prose" style="margin-top: var(--s4)">
+        <p class="muted">The test tools, which fake keystrokes, were then removed from the release exe.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 -->
+<section class="chapter" id="open-source" aria-labelledby="h-open">
+  <div class="wrap">
+    <header class="ch-head"><span class="ch-num">08</span><h2 id="h-open">Open source</h2></header>
+    <div class="grid">
+      <div class="prose">
+        <p class="lede">Free, MIT-licensed, and small enough to read. No account, no installer, no network. Settings stay in the user's registry, history and pictures in their local app data.</p>
+        <p>Brands are added one protocol at a time. Razer, SteelSeries and Corsair are planned, and anyone can add a device or a translation.</p>
+      </div>
+      <div class="close-links">
+        <a class="btn primary" href="../site/index.html">See the product page</a>
+        <a class="btn ghost" id="repo-link" href="https://github.com/REPLACE-OWNER/gearbattery" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>Source on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>GearBattery · 2026 · MIT</span>
+    <span>Device icons: Material Symbols by Google, Apache 2.0. No official product photos are used.</span>
+  </div>
+</footer>
+<script src="main.js" defer></script>
+</body>
+</html>
