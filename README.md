@@ -42,8 +42,9 @@ Each peripheral brand wants its own app running in the background just to tell y
 | Logitech (HID++ 2.0) | LIGHTSPEED, Unifying and Bolt receivers, or the USB cable | PRO X SUPERLIGHT 2 |
 | AULA | 2.4 GHz receiver or cable | X5 Ultra |
 | MCHOSE | 2.4 GHz receiver or cable | V9 PRO headset |
+| Razer mice (beta) | HyperSpeed dongle or the USB cable | Not yet tested on hardware: built from the protocol documented by [OpenRazer](https://openrazer.github.io) |
 
-Logitech keyboards on the same receivers work too. Next, the brands most used by CS2 and VALORANT pros: Razer, ZOWIE, SteelSeries and HyperX (planned, not supported yet). If yours is missing, please [open an issue](../../issues) with its name and USB IDs (Device Manager → the device → Details → Hardware Ids).
+Logitech keyboards on the same receivers work too. Razer support is a beta for mice (Viper, DeathAdder, Basilisk and others): if you own one, telling us whether it works is the most useful thing you can do. Razer headsets use another protocol and are not supported. Next: ZOWIE, SteelSeries and HyperX (planned, not supported yet). If yours is missing, please [open an issue](../../issues) with its name and USB IDs (Device Manager → the device → Details → Hardware Ids).
 
 > [!NOTE]
 > GearBattery reads the battery through the same vendor channel the official apps use, so you can close the brand's app. Logitech G HUB can stay open at the same time.

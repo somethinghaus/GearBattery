@@ -546,5 +546,177 @@ namespace GearBattery.Tests
             Eq(false, Lang.SamePlaceholders(en["Left"], "left"), "missing placeholder");
             Eq(true, Lang.SamePlaceholders(en["Left"], "noch {0}"), "same placeholder");
         }
+
+        // ---------------------------------------------------------------- Razer (beta)
+        // a device reply: [0] report ID, [1] status, [2] transaction ID, [6] size, [7] class, [8] command, [9..] arguments
+        static byte[] RzReply(byte status, byte txn, byte cls, byte id, params byte[] args)
+        {
+            var r = new byte[Razer.ReportLen];
+            r[1] = status; r[2] = txn; r[6] = 2; r[7] = cls; r[8] = id;
+            for (int i = 0; i < args.Length; i++) r[9 + i] = args[i];
+            return r;
+        }
+
+        // a fake mouse that only answers one transaction ID
+        class FakeRazer
+        {
+            public byte Txn = 0x1F, Raw = 191, Charging = 0, Status = 2;
+            public readonly List<byte> Tried = new List<byte>();
+            public byte[] Exchange(string path, byte[] req)
+            {
+                Tried.Add(req[2]);
+                if (req[2] != Txn) return RzReply(0x03, req[2], req[7], req[8]);
+                byte arg = req[8] == 0x80 ? Raw : Charging;
+                return RzReply(Status, req[2], req[7], req[8], 0, arg);
+            }
+        }
+
+        static List<RazerHid> RzFound(params string[] products)
+        {
+            var l = new List<RazerHid>();
+            for (int i = 0; i < products.Length; i++) l.Add(new RazerHid { Path = "p" + i, Product = products[i] });
+            return l;
+        }
+
+        static void T_Razer_RequestLayout()
+        {
+            var r = Razer.Request(0x1F, 0x07, 0x80, 0x02);
+            Eq(91, r.Length, "report ID + 90 bytes");
+            Eq((byte)0x00, r[0], "report ID"); Eq((byte)0x00, r[1], "status new");
+            Eq((byte)0x1F, r[2], "transaction"); Eq((byte)0x02, r[6], "size");
+            Eq((byte)0x07, r[7], "class"); Eq((byte)0x80, r[8], "command");
+            Eq((byte)(0x02 ^ 0x07 ^ 0x80), r[89], "checksum: XOR of the report's bytes 2..87");
+        }
+
+        static void T_Razer_ReplyOfAnotherAppIgnored()
+        {
+            Eq(2, Razer.Status(RzReply(2, 0x1F, 0x07, 0x80, 0, 200), 0x1F, 0x07, 0x80), "our reply");
+            Eq(-1, Razer.Status(RzReply(2, 0x1F, 0x0F, 0x02), 0x1F, 0x07, 0x80), "Synapse's lighting reply");
+            Eq(-1, Razer.Status(RzReply(2, 0x3F, 0x07, 0x80), 0x1F, 0x07, 0x80), "other transaction");
+            Eq(-1, Razer.Status(null, 0x1F, 0x07, 0x80), "no reply");
+        }
+
+        static void T_Razer_Percent()
+        {
+            Eq(100, Razer.Percent(255), "full"); Eq(0, Razer.Percent(0), "empty"); Eq(50, Razer.Percent(128), "half");
+        }
+
+        static void T_Razer_Names()
+        {
+            Eq("Viper V4 Pro", Razer.CleanName("Razer Viper V4 Pro"), "plain");
+            Eq("Viper V4 Pro", Razer.CleanName("Razer Viper V4 Pro Dongle"), "dongle");
+            Eq("DeathAdder V3 Pro", Razer.CleanName("Razer DeathAdder V3 Pro (Wired)"), "wired");
+            Eq("Basilisk V3 Pro", Razer.CleanName("Razer Basilisk V3 Pro Wireless Receiver"), "receiver");
+            Eq("Razer mouse", Razer.CleanName("Razer HyperPolling Wireless Dongle"), "shared dongle has no model");
+            Eq("Razer mouse", Razer.CleanName(null), "no name");
+            Eq("rz-viper-v4-pro", Razer.Key("Viper V4 Pro"), "key");
+            Eq(DeviceKind.Keyboard, Razer.KindOf("BlackWidow V3 Pro"), "keyboard");
+            Eq(DeviceKind.Mouse, Razer.KindOf("Viper V4 Pro"), "mouse");
+        }
+
+        static void T_RazerReader_FindsTransactionIdAndRemembersIt()
+        {
+            var fake = new FakeRazer { Txn = 0x3F, Raw = 191, Charging = 1 };
+            var added = new List<Device>();
+            var rd = new RazerReader(fake.Exchange, added.Add, null, null);
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            Eq(1, added.Count, "device added");
+            Eq("rz-viper-v4-pro", added[0].Key, "key"); Eq("Viper V4 Pro", added[0].Model, "model");
+            Eq(DevState.Ok, added[0].State, "state"); Eq(75, added[0].Level, "191/255");
+            Eq(true, added[0].Charging, "charging");
+            Eq((byte)0x1F, fake.Tried[0], "newest transaction ID tried first");
+            fake.Tried.Clear();
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            Eq((byte)0x3F, fake.Tried[0], "remembered");
+            Eq(1, added.Count, "not added twice");
+        }
+
+        static void T_RazerReader_InterfaceThatNeverAnswersAddsNothing()
+        {
+            var fake = new FakeRazer { Txn = 0x00 };   // answers no transaction ID (e.g. a headset interface)
+            var added = new List<Device>();
+            new RazerReader(fake.Exchange, added.Add, null, null).Poll(RzFound("Razer BlackShark V3 Pro"));
+            Eq(0, added.Count, "a device without a battery reading is never shown");
+        }
+
+        static void T_RazerReader_OffThenUnplugged()
+        {
+            var fake = new FakeRazer();
+            var added = new List<Device>();
+            var rd = new RazerReader(fake.Exchange, added.Add, null, null);
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            fake.Status = 0x04;   // the dongle answers "no response": mouse off or out of range
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            Eq(DevState.Off, added[0].State, "mouse off");
+            rd.Poll(RzFound());
+            Eq(DevState.NoReceiver, added[0].State, "dongle unplugged");
+        }
+
+        static void T_RazerReader_TwoCollectionsOneDevice()
+        {
+            var fake = new FakeRazer();
+            var added = new List<Device>();
+            new RazerReader(fake.Exchange, added.Add, null, null).Poll(RzFound("Razer Viper V4 Pro", "Razer Viper V4 Pro"));
+            Eq(1, added.Count, "one row per mouse");
+        }
+
+        // review: each collection of the same mouse behaves differently (dongle says "no response", cable answers)
+        static void T_RazerReader_BestCollectionWins()
+        {
+            var dongle = new FakeRazer { Status = 0x04 };
+            var cable = new FakeRazer { Raw = 128, Charging = 1 };
+            var added = new List<Device>();
+            var rd = new RazerReader(delegate (string p, byte[] q) { return (p == "p0" ? dongle : cable).Exchange(p, q); }, added.Add, null, null);
+            rd.Poll(RzFound("Razer Viper V4 Pro", "Razer Viper V4 Pro"));
+            Eq(1, added.Count, "one row");
+            Eq(DevState.Ok, added[0].State, "the collection that answers wins, whatever the order");
+            Eq(true, added[0].Charging, "charging by cable");
+            rd.Poll(RzFound("Razer Viper V4 Pro", "Razer Viper V4 Pro"));
+            Eq(DevState.Ok, added[0].State, "still Ok once the mouse is known and the silent dongle comes first");
+        }
+
+        static void T_RazerReader_MissedReplyKeepsState()
+        {
+            var fake = new FakeRazer();
+            bool lose = false;
+            var added = new List<Device>();
+            var rd = new RazerReader(delegate (string p, byte[] q) { return lose ? null : fake.Exchange(p, q); }, added.Add, null, null);
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            lose = true;   // e.g. Synapse's reply read in place of ours
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            Eq(DevState.Ok, added[0].State, "one missed reply is not 'receiver unplugged'");
+        }
+
+        static void T_RazerReader_ProbesAgainWhenTheIdStopsWorking()
+        {
+            var fake = new FakeRazer { Txn = 0x1F };
+            var added = new List<Device>();
+            var rd = new RazerReader(fake.Exchange, added.Add, null, null);
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            fake.Txn = 0x3F;   // e.g. after a firmware update the old ID gets "failure"
+            rd.Poll(RzFound("Razer Viper V4 Pro"));
+            Eq(DevState.Ok, added[0].State, "found the new ID");
+        }
+
+        static void T_RazerReader_SilentInterfaceSkippedUntilRetry()
+        {
+            var fake = new FakeRazer { Txn = 0x00 };
+            var rd = new RazerReader(fake.Exchange, null, null, null);
+            rd.Poll(RzFound("Razer BlackWidow V4"));
+            fake.Tried.Clear();
+            rd.Poll(RzFound("Razer BlackWidow V4"));
+            Eq(0, fake.Tried.Count, "not asked again every 30 s");
+            rd.Retry();
+            rd.Poll(RzFound("Razer BlackWidow V4"));
+            True(fake.Tried.Count > 0, "asked again after a device change");
+        }
+
+        static void T_RazerReader_FullAtHundredWhileCharging()
+        {
+            var fake = new FakeRazer { Raw = 255, Charging = 1 };
+            var added = new List<Device>();
+            new RazerReader(fake.Exchange, added.Add, null, null).Poll(RzFound("Razer Viper V4 Pro"));
+            Eq(true, added[0].Full, "full"); Eq(100, added[0].Level, "100");
+        }
     }
 }

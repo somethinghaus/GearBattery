@@ -35,6 +35,7 @@ Notes kept while building, so the portfolio case study, the README and the landi
 - Per-brand readers chosen by USB vendor/product ID. There is no universal battery protocol.
   - AULA X5 Ultra (receiver and cable), MCHOSE V9 PRO (dongle and cable): reverse-engineered in v1.
   - Logitech: HID++ 2.0 over the LIGHTSPEED receiver. Feature discovery through the root feature, then Unified Battery (0x1004), Battery Status (0x1000) or Battery Voltage (0x1001).
+  - Razer mice (beta, 20 Dec): the owner asked why Razer was not "automatic". It cannot be: Windows has no common battery report for 2.4 GHz dongles, so each brand needs its own reader. Razer's 90-byte feature report is documented by OpenRazer (a GPL Linux driver), so we wrote our own reader from those facts, not their code. The transaction ID changes by model (0x1F, 0x3F, 0xFF); the reader tries them in turn and remembers the one that answers, so no table of product IDs is needed. Shipped as a beta because no Razer hardware was available to test; Razer headsets use another protocol and stay out.
 - Tests without a framework: a second exe compiled from the same sources runs 15 tests (HID++ framing, risk rule, rows, icon rendering).
 - Rendering quality: the first popup used GDI+ text and looked rough at 100 % scale; switched to the Windows text engine (GDI ClearType). The tray icon is built as a PNG inside an ICO so edges keep their alpha (Bitmap.GetHicon jagged them).
 

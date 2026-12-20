@@ -378,13 +378,24 @@ namespace GearBattery
         public readonly History History = new History();
         public readonly Device Mouse = new Device { Key = "aula-x5", Name = "Mouse", Model = "AULA X5 Ultra", IsMouse = true };
         public readonly Device Headset = new Device { Key = "mchose-v9", Name = "Headset", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset };
-        public readonly List<Device> Devices = new List<Device>();
+        // replaced, never changed in place: the UI can go through it while a new Razer mouse is added
+        volatile List<Device> devices = new List<Device>();
+        public List<Device> Devices { get { return devices; } }
         public readonly Device Logitech = new Device { Key = "lg-sl2", Name = "Mouse", Model = "PRO X SUPERLIGHT 2", Kind = DeviceKind.Mouse };
         readonly LogitechReader logi;
+        readonly RazerReader razer;
         public Monitor()
         {
-            Devices.Add(Mouse); Devices.Add(Logitech); Devices.Add(Headset);
+            devices.Add(Mouse); devices.Add(Logitech); devices.Add(Headset);
             logi = new LogitechReader(Logitech, delegate { if (Changed != null) Changed(); }, Log);
+            razer = new RazerReader(RazerHidIo.Exchange, AddDevice, delegate (Device d) { if (gate.Changed(d) && Changed != null) Changed(); }, Log);
+        }
+
+        // a Razer mouse seen for the first time this session
+        void AddDevice(Device d)
+        {
+            var n = new List<Device>(devices); n.Add(d); devices = n;
+            History.Add(d.Key, 'S', -1, false);
         }
         readonly HidLink mouseLink = new HidLink(0x38A6, 0x28F9, 0xFFA8);
         readonly HidLink headLink = new HidLink(0x291D, 0x385D, 0xFF90);
@@ -441,17 +452,23 @@ namespace GearBattery
             mouseWired.Start();
             headLink.Start();
             logi.Start();
+            ThreadPool.QueueUserWorkItem(delegate { razer.Query(); });
             // safety net: devices already notify on their own, but ask every 30 s
             late = new System.Threading.Timer(delegate { logi.CheckTimeout(); CheckTimeouts(); }, null, 2500, Timeout.Infinite);
             timer = new System.Threading.Timer(delegate { QueryAll(); CheckTimeouts(); }, null, 30000, 30000);
         }
 
-        public void RetryOpen() { logi.Retry(); mouseLink.Retry(); mouseWired.Retry(); headLink.Retry(); wiredLink.Retry(); }
+        public void RetryOpen()
+        {
+            logi.Retry(); mouseLink.Retry(); mouseWired.Retry(); headLink.Retry(); wiredLink.Retry();
+            razer.Retry(); ThreadPool.QueueUserWorkItem(delegate { razer.Query(); });
+        }
 
         public void QueryAll()
         {
             QueryMouse(); QueryHeadset(); logi.Query();
             if (late != null) late.Change(2500, Timeout.Infinite);
+            razer.Query();   // last: each Razer request waits for the dongle
         }
 
         void QueryMouse()
