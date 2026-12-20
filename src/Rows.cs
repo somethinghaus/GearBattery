@@ -36,7 +36,7 @@ namespace GearBattery
 
         public static bool IsAtRisk(Device d)
         {
-            return Prefs.Visible(d) && !d.Charging && !d.Full && d.Level < ThresholdFor(d);
+            return Prefs.Visible(d) && !d.Unsupported && !d.Charging && !d.Full && d.Level < ThresholdFor(d);
         }
 
         public static int ThresholdFor(Device d)
@@ -58,6 +58,7 @@ namespace GearBattery
         public DeviceKind Kind;
         public int Level;
         public Accent Accent;
+        public bool Unsupported;
     }
 
     static class Rows
@@ -70,12 +71,13 @@ namespace GearBattery
             {
                 if (!Prefs.Visible(d)) continue;
                 string e;
-                if (d.Full) e = Strings.FullyCharged;
+                if (d.Unsupported) e = Strings.Unsupported;
+                else if (d.Full) e = Strings.FullyCharged;
                 else if (!Prefs.ShowTimes) e = d.Charging ? Strings.Charging : "";
                 else e = estimate(d) ?? Strings.Learning;
                 rows.Add(new Row
                 {
-                    Key = d.Key, Name = d.Name, Model = Prefs.DisplayName(d), Kind = d.Kind, Level = d.Level, Detail = e,
+                    Key = d.Key, Name = d.Name, Model = Prefs.DisplayName(d), Kind = d.Kind, Level = d.Unsupported ? -1 : d.Level, Detail = e, Unsupported = d.Unsupported,
                     Accent = d.Charging ? Accent.Charging : Risk.IsAtRisk(d) ? Accent.Risk : Accent.Normal
                 });
             }

@@ -14,6 +14,7 @@ namespace GearBattery
         public static string Learning = "learning…";
         public static string FullyCharged = "fully charged";
         public static string Charging = "charging";
+        public static string Unsupported = "not supported yet · click to report";
         public static string FullIn = "full in {0}";        // {0}: time, e.g. "~1 h 10"
         public static string Left = "{0} left";              // {0}: time, e.g. "~14 h"
         public static string Minutes = "~{0} min";

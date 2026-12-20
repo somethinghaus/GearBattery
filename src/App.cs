@@ -80,6 +80,7 @@ namespace GearBattery
             UpdateUi();
             remindLater.Tick += delegate { TryRemind(); };
             Popup.SettingsRequested = delegate { OpenSettings(); };
+            Popup.ReportRequested = delegate (string key) { ReportDevice(key); };
             msg.HotkeyPressed = delegate { TogglePopupFromKeyboard(); };
             if (!demo && Prefs.Hotkey != Keys.None && !Hotkey.Register(msg.Handle, Prefs.Hotkey))
                 Log("shortcut " + Hotkey.Text(Prefs.Hotkey) + " is used by another app");
@@ -164,11 +165,20 @@ namespace GearBattery
             else remindLater.Stop();
         }
 
+        // a "not supported yet" device: its IDs go on the clipboard and into a pre-filled GitHub issue the user can send
+        void ReportDevice(string key)
+        {
+            var d = mon.UnsupportedDevice(key);
+            if (d == null) return;
+            try { Clipboard.SetText(Generic.ReportText(d)); } catch { }
+            try { System.Diagnostics.Process.Start(Generic.ReportUrl(d)); } catch { }
+        }
+
         string Tooltip()
         {
             var sb = new System.Text.StringBuilder(AppName);
             foreach (var d in mon.Devices)
-                if (Prefs.Visible(d)) sb.Append("\n" + Prefs.DisplayName(d) + " " + d.Level + "%");
+                if (Prefs.Visible(d) && !d.Unsupported) sb.Append("\n" + Prefs.DisplayName(d) + " " + d.Level + "%");
             string s = sb.ToString();
             return s.Length > 63 ? s.Substring(0, 63) : s;   // NotifyIcon limit
         }
@@ -288,6 +298,40 @@ namespace GearBattery
 #if DEVTOOLS
             if (args.Length > 1 && args[0] == "--langcheck") { Environment.ExitCode = LangCheck.Run(args[1]); return; }   // all languages
 #endif
+#if DEVTOOLS
+            if (args.Length > 1 && args[0] == "--leak")   // diagnostics: handles after many polls, before and after a GC
+            {
+                var m = new Monitor(); m.History.ReadOnly = true; m.Start(); Thread.Sleep(3000);
+                var p = System.Diagnostics.Process.GetCurrentProcess();
+                var sb = new System.Text.StringBuilder();
+                for (int round = 0; round < 4; round++)
+                {
+                    int every = args.Length > 2 ? int.Parse(args[2]) : 1500;
+                    for (int i = 0; i < (every > 5000 ? 2 : 10); i++) { m.QueryAll(); Thread.Sleep(every); }
+                    p.Refresh(); int before = p.HandleCount;
+                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                    p.Refresh(); sb.AppendFormat("round {0}: {1} handles, {2} after GC\r\n", round + 1, before, p.HandleCount);
+                }
+                System.IO.File.WriteAllText(args[1], sb.ToString());
+                Environment.Exit(0);
+            }
+            if (args.Length > 1 && args[0] == "--hidlist")   // diagnostics: every USB HID device the generic reader sees
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var d in HidScan.All())
+                {
+                    sb.AppendFormat("{0:X4}:{1:X4} \"{2}\" wireless={3} claimed={4} power={5}\r\n", d.Vid, d.Pid, d.Product, Generic.LooksWireless(d.Product), Monitor.IsClaimed(d), Generic.IsPowerDevice(d));
+                    foreach (var c in d.Cols)
+                    {
+                        sb.AppendFormat("   mi={0} page={1:X4} usage={2:X4} in={3} out={4} feat={5}\r\n", c.Mi, c.Page, c.Usage, c.InLen, c.OutLen, c.FeatLen);
+                        foreach (var bc in c.Battery) sb.AppendFormat("      battery {0:X4}/{1:X4} type={2} id={3} {4}..{5} value={6}\r\n", bc.Page, bc.Usage, bc.Type, bc.Report, bc.Min, bc.Max, HidScan.ReadValue(c, bc));
+                    }
+                }
+                foreach (var b in HidScan.Bluetooth()) sb.AppendFormat("BT \"{0}\" {1}% connected={2}\r\n", b.Name, b.Level, b.Connected);
+                System.IO.File.WriteAllText(args[1], sb.ToString());
+                return;
+            }
+#endif
             if (args.Length > 1 && args[0] == "--check")   // diagnostics: write the state to a file
             {
                 var m = new Monitor(); m.History.ReadOnly = true; m.Start();
@@ -363,6 +407,7 @@ namespace GearBattery
                 { "6_many", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h2", "BlackShark V3 Pro", DeviceKind.Headset, 41, true, false),
                                                D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("m3", "ZOWIE EC2-DW", DeviceKind.Mouse, 100, false, false) } },
                 { "7_empty", new List<Device>() },
+                { "8_unsupported", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), new Device { Key = "gen-x", Model = "Kone XP Air Dongle", Kind = DeviceKind.Mouse, State = DevState.Ok, Unsupported = true } } },
             };
             foreach (var sc in scen)
                 foreach (bool dark in new[] { true, false })

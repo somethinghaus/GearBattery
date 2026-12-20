@@ -6,6 +6,7 @@ NoDevices = 未連接裝置
 Learning = 正在學習…
 FullyCharged = 已充飽
 Charging = 正在充電
+Unsupported = 暫不支援 · 點擊回報
 FullIn = {0}後充飽
 Left = 剩餘 {0}
 Minutes = 約 {0} 分鐘

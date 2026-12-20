@@ -6,6 +6,7 @@ NoDevices = No devices connected
 Learning = learning…
 FullyCharged = fully charged
 Charging = charging
+Unsupported = not supported yet · click to report
 FullIn = full in {0}
 Left = {0} left
 Minutes = ~{0} min

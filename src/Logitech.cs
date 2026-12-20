@@ -9,7 +9,7 @@ namespace GearBattery
     {
         const ushort Vid = 0x046D, Receiver = 0xC54D, Page = 0xFF00, LongUsage = 0x0002;
         // known receivers: the cable is any other Logitech device with the long HID++ collection
-        static readonly ushort[] Receivers = { 0xC52B, 0xC52F, 0xC532, 0xC534, 0xC539, 0xC53A, 0xC53F, 0xC541, 0xC545, 0xC547, 0xC548, 0xC54D };
+        internal static readonly ushort[] Receivers = { 0xC52B, 0xC52F, 0xC532, 0xC534, 0xC539, 0xC53A, 0xC53F, 0xC541, 0xC545, 0xC547, 0xC548, 0xC54D };
         static readonly ushort[] Features = { 0x1004, 0x1000, 0x1001 };
 
         readonly Device dev;

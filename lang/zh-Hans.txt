@@ -6,6 +6,7 @@ NoDevices = 未连接设备
 Learning = 正在学习…
 FullyCharged = 已充满
 Charging = 正在充电
+Unsupported = 暂不支持 · 点击反馈
 FullIn = {0}后充满
 Left = 剩余 {0}
 Minutes = 约 {0} 分钟

@@ -384,18 +384,41 @@ namespace GearBattery
         public readonly Device Logitech = new Device { Key = "lg-sl2", Name = "Mouse", Model = "PRO X SUPERLIGHT 2", Kind = DeviceKind.Mouse };
         readonly LogitechReader logi;
         readonly RazerReader razer;
+        readonly GenericReader generic;
+        readonly object addLock = new object();
+        readonly BrandReader brands;
         public Monitor()
         {
             devices.Add(Mouse); devices.Add(Logitech); devices.Add(Headset);
             logi = new LogitechReader(Logitech, delegate { if (Changed != null) Changed(); }, Log);
             razer = new RazerReader(RazerHidIo.Exchange, AddDevice, delegate (Device d) { if (gate.Changed(d) && Changed != null) Changed(); }, Log);
+            generic = new GenericReader(HidScan.ReadValue, Claimed, AddDevice, delegate (Device d) { if (gate.Changed(d) && Changed != null) Changed(); }) { Log = Log };
+            brands = new BrandReader(HidIo.Transact, AddDevice, delegate (Device d) { if (gate.Changed(d) && Changed != null) Changed(); }) { Log = Log };
         }
+
+        // USB devices a brand reader already shows, so the generic reader leaves them alone
+        public static bool IsClaimed(HidDev d) { return Claimed(d); }
+        static bool Claimed(HidDev d)
+        {
+            if (Brands.For(d.Vid, d.Pid) != null) return true;   // SteelSeries, HyperX, Corsair, Logitech headsets
+            if (d.Vid == 0x38A6 && (d.Pid == 0x28F9 || d.Pid == 0x2F08)) return true;   // AULA X5
+            if ((d.Vid == 0x291D && d.Pid == 0x385D) || (d.Vid == 0x0D8C && d.Pid == 0x0343)) return true;   // MCHOSE V9 PRO
+            foreach (var c in d.Cols)
+            {
+                // Logitech HID++: the receiver the Logitech reader reads, or a device on its cable (other receivers are not read yet)
+                if (d.Vid == 0x046D && c.Page == 0xFF00 && c.Usage == 0x0002 && (d.Pid == 0xC54D || Array.IndexOf(LogitechReader.Receivers, d.Pid) < 0)) return true;
+                if (d.Vid == Razer.Vid && c.FeatLen == Razer.ReportLen) return true;
+            }
+            return false;
+        }
+
+        public HidDev UnsupportedDevice(string key) { return generic.UnsupportedDevice(key); }
 
         // a Razer mouse seen for the first time this session
         void AddDevice(Device d)
         {
-            var n = new List<Device>(devices); n.Add(d); devices = n;
-            History.Add(d.Key, 'S', -1, false);
+            lock (addLock) { var n = new List<Device>(devices); n.Add(d); devices = n; }   // readers run on different threads
+            if (!d.Unsupported) History.Add(d.Key, 'S', -1, false);
         }
         readonly HidLink mouseLink = new HidLink(0x38A6, 0x28F9, 0xFFA8);
         readonly HidLink headLink = new HidLink(0x291D, 0x385D, 0xFF90);
@@ -452,7 +475,7 @@ namespace GearBattery
             mouseWired.Start();
             headLink.Start();
             logi.Start();
-            ThreadPool.QueueUserWorkItem(delegate { razer.Query(); });
+            ThreadPool.QueueUserWorkItem(delegate { razer.Query(); brands.Query(); generic.Query(); });
             // safety net: devices already notify on their own, but ask every 30 s
             late = new System.Threading.Timer(delegate { logi.CheckTimeout(); CheckTimeouts(); }, null, 2500, Timeout.Infinite);
             timer = new System.Threading.Timer(delegate { QueryAll(); CheckTimeouts(); }, null, 30000, 30000);
@@ -461,14 +484,16 @@ namespace GearBattery
         public void RetryOpen()
         {
             logi.Retry(); mouseLink.Retry(); mouseWired.Retry(); headLink.Retry(); wiredLink.Retry();
-            razer.Retry(); ThreadPool.QueueUserWorkItem(delegate { razer.Query(); });
+            razer.Retry(); HidScan.Invalidate(); ThreadPool.QueueUserWorkItem(delegate { razer.Query(); brands.Query(); generic.Query(); });
         }
 
         public void QueryAll()
         {
             QueryMouse(); QueryHeadset(); logi.Query();
             if (late != null) late.Change(2500, Timeout.Infinite);
-            razer.Query();   // last: each Razer request waits for the dongle
+            razer.Query();   // each Razer request waits for the dongle
+            brands.Query();
+            generic.Query();
         }
 
         void QueryMouse()

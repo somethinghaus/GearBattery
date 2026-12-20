@@ -6,6 +6,7 @@ NoDevices = 연결된 장치가 없습니다
 Learning = 학습 중…
 FullyCharged = 충전 완료
 Charging = 충전 중
+Unsupported = 아직 미지원 · 클릭하여 신고
 FullIn = {0} 후 완충
 Left = {0} 남음
 Minutes = ~{0}분

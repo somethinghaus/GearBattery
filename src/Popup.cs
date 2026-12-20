@@ -24,6 +24,7 @@ namespace GearBattery
         public static DateTime LastClosed;
         public static bool StayOpen;
         public static Action SettingsRequested;   // settings button in the header
+        public static Action<string> ReportRequested;   // a "not supported yet" row was clicked (device key)
         bool gearHover;   // --open: does not close on focus loss (only to review the design)
 
         Popup(Monitor m)
@@ -125,10 +126,25 @@ namespace GearBattery
         // settings button: top right corner of the header
         static RectangleF GearRect(float k, int width) { return new RectangleF(width - (Pad + 32) * k, (Pad + 2) * k, 32 * k, 32 * k); }
 
+        // the row under a point, or null
+        Row RowAt(Point p)
+        {
+            if (rows == null || p.X < Pad * k || p.X > Width - Pad * k) return null;
+            float y = (Pad + Head + Gap) * k;
+            foreach (var row in rows)
+            {
+                if (p.Y >= y && p.Y < y + RowH * k) return row;
+                y += (RowH + Gap) * k;
+            }
+            return null;
+        }
+
         protected override void OnMouseMove(MouseEventArgs e)
         {
             bool h = GearRect(k, Width).Contains(e.Location);
-            if (h != gearHover) { gearHover = h; Cursor = h ? Cursors.Hand : Cursors.Default; Invalidate(Rectangle.Ceiling(GearRect(k, Width))); }
+            var over = RowAt(e.Location);
+            Cursor = h || (over != null && over.Unsupported) ? Cursors.Hand : Cursors.Default;
+            if (h != gearHover) { gearHover = h; Invalidate(Rectangle.Ceiling(GearRect(k, Width))); }
             base.OnMouseMove(e);
         }
         protected override void OnMouseLeave(EventArgs e) { if (gearHover) { gearHover = false; Invalidate(); } base.OnMouseLeave(e); }
@@ -140,6 +156,11 @@ namespace GearBattery
                 var open = SettingsRequested;
                 Close();
                 open();
+            }
+            else if (e.Button == MouseButtons.Left && ReportRequested != null)
+            {
+                var row = RowAt(e.Location);
+                if (row != null && row.Unsupported) { var report = ReportRequested; string key = row.Key; Close(); report(key); }
             }
             base.OnMouseUp(e);
         }
@@ -229,12 +250,12 @@ namespace GearBattery
 
             float tx = r.X + P(60);
             // percentage on the right
-            string pct = row.Level + "%";
+            string pct = row.Unsupported ? "\u2014" : row.Level + "%";
             int pw;
             using (var f = Fonts.Latin(P(20), true))
             {
                 pw = Txt.Width(g, pct, f);
-                Txt.Draw(g, pct, f, row.Accent == Accent.Normal ? th.Text : acc, th.Card, (int)(r.Right - P(12)) - pw, (int)(r.Y + P(9)));
+                Txt.Draw(g, pct, f, row.Unsupported ? th.Text2 : row.Accent == Accent.Normal ? th.Text : acc, th.Card, (int)(r.Right - P(12)) - pw, (int)(r.Y + P(9)));
             }
             // name and detail
             using (var f = Fonts.Get(P(14), true))

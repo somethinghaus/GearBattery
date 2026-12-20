@@ -6,6 +6,7 @@ NoDevices = Keine Geräte verbunden
 Learning = lernt…
 FullyCharged = vollständig geladen
 Charging = lädt
+Unsupported = noch nicht unterstützt · zum Melden klicken
 FullIn = voll in {0}
 Left = noch {0}
 Minutes = ~{0} Min.

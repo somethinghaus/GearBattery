@@ -6,6 +6,7 @@ NoDevices = Bağlı cihaz yok
 Learning = öğreniliyor…
 FullyCharged = tamamen şarj oldu
 Charging = şarj oluyor
+Unsupported = desteklenmiyor · bildirmek için tıklayın
 FullIn = {0} içinde dolu
 Left = {0} kaldı
 Minutes = ~{0} dk

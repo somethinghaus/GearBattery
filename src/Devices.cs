@@ -16,6 +16,7 @@ namespace GearBattery
         public DevState State = DevState.NoReceiver;
         public int Level;
         public bool Charging, Full;
+        public bool Unsupported;   // plugged in, but its battery cannot be read yet: shown without a level
         public DateTime LastQuery, LastReply;
         int pending = -1, pendingCount;
 

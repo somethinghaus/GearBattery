@@ -718,5 +718,313 @@ namespace GearBattery.Tests
             new RazerReader(fake.Exchange, added.Add, null, null).Poll(RzFound("Razer Viper V4 Pro"));
             Eq(true, added[0].Full, "full"); Eq(100, added[0].Level, "100");
         }
+
+        // ---------------------------------------------------------------- any device (generic reader)
+        static HidDev Hd(ushort vid, ushort pid, string product, params HidCol[] cols)
+        {
+            var d = new HidDev { Vid = vid, Pid = pid, Product = product };
+            d.Cols.AddRange(cols);
+            return d;
+        }
+        static HidCol Col(ushort page, ushort usage, params BatCap[] caps)
+        {
+            var c = new HidCol { Path = "p" + page + "-" + usage, Page = page, Usage = usage };
+            c.Battery.AddRange(caps);
+            return c;
+        }
+        static BatCap Bat(int min, int max) { return new BatCap { Page = 0x06, Usage = 0x20, Min = min, Max = max }; }
+
+        class GenFixture
+        {
+            public readonly List<Device> Added = new List<Device>();
+            public int Value = 50;
+            public GenericReader Reader;
+            public GenFixture(Func<HidDev, bool> claimed)
+            {
+                Reader = new GenericReader(delegate (HidCol c, BatCap b) { return Value; }, claimed ?? (delegate (HidDev d) { return false; }), Added.Add, null);
+            }
+        }
+
+        static void T_Generic_PathIds()
+        {
+            ushort vid, pid; int mi;
+            True(HidScan.ParsePath(@"\\?\hid#vid_1038&pid_12ad&mi_03&col02#8&1a2b#{4d1e55b2-f16f-11cf-88cb-001111000030}", out vid, out pid, out mi), "parsed");
+            Eq((ushort)0x1038, vid, "vid"); Eq((ushort)0x12AD, pid, "pid"); Eq(3, mi, "interface");
+            True(HidScan.ParsePath(@"\\?\hid#vid_046d&pid_c54d#7&1&0#{x}", out vid, out pid, out mi), "no interface");
+            Eq(-1, mi, "no mi");
+            True(!HidScan.ParsePath(@"\\?\hid#acpi0c50#x", out vid, out pid, out mi), "not usb");
+        }
+
+        static void T_Generic_WirelessNames()
+        {
+            True(Generic.LooksWireless("Arctis Nova 7 Wireless"), "wireless");
+            True(Generic.LooksWireless("USB Receiver"), "receiver");
+            True(Generic.LooksWireless("ROCCAT Kone XP Air Dongle"), "dongle");
+            True(Generic.LooksWireless("Pulsefire Haste 2.4G"), "2.4G");
+            True(!Generic.LooksWireless("USB Keyboard"), "wired keyboard");
+            True(!Generic.LooksWireless(null), "no name");
+        }
+
+        static void T_Generic_Kind()
+        {
+            Eq(DeviceKind.Headset, Generic.KindOf(Hd(1, 1, "Arctis Nova Pro Wireless", Col(1, 2))), "name says headset");
+            Eq(DeviceKind.Keyboard, Generic.KindOf(Hd(1, 1, "K70 Keyboard Wireless", Col(1, 2))), "name says keyboard");
+            Eq(DeviceKind.Mouse, Generic.KindOf(Hd(1, 1, "Wireless Receiver", Col(1, 6), Col(1, 2))), "mouse collection");
+            Eq(DeviceKind.Headset, Generic.KindOf(Hd(1, 1, "Wireless Receiver", Col(0x0B, 5))), "telephony collection");
+            Eq(DeviceKind.Keyboard, Generic.KindOf(Hd(1, 1, "Wireless Receiver", Col(1, 6))), "keyboard only");
+        }
+
+        static void T_Generic_Scale()
+        {
+            Eq(50, Generic.Scale(50, 0, 100), "0..100"); Eq(78, Generic.Scale(200, 0, 255), "0..255");
+            Eq(-1, Generic.Scale(5, 0, 0), "no range"); Eq(100, Generic.Scale(300, 0, 255), "clamped");
+        }
+
+        static void T_Generic_StandardBatteryIsRead()
+        {
+            var f = new GenFixture(null) { Value = 191 };
+            f.Reader.Poll(new List<HidDev> { Hd(0x1234, 0x5678, "Acme Wireless Mouse", Col(1, 2), Col(0xFF00, 1, Bat(0, 255))) }, null);
+            Eq(1, f.Added.Count, "added"); Eq(DevState.Ok, f.Added[0].State, "ok"); Eq(75, f.Added[0].Level, "level");
+            Eq(false, f.Added[0].Unsupported, "supported"); Eq(DeviceKind.Mouse, f.Added[0].Kind, "kind");
+            Eq("Acme Wireless Mouse", f.Added[0].Name, "name");
+        }
+
+        static void T_Generic_UnknownDongleShownAsUnsupported()
+        {
+            var f = new GenFixture(null);
+            f.Reader.Poll(new List<HidDev> { Hd(0x1234, 0x5678, "Acme 2.4G Receiver", Col(1, 2)) }, null);
+            Eq(1, f.Added.Count, "added"); Eq(true, f.Added[0].Unsupported, "unsupported"); Eq(DevState.Ok, f.Added[0].State, "present");
+        }
+
+        static void T_Generic_IgnoresWiredClaimedAndUps()
+        {
+            var f = new GenFixture(delegate (HidDev d) { return d.Vid == 0x046D; });
+            f.Reader.Poll(new List<HidDev> {
+                Hd(0x1111, 1, "USB Keyboard", Col(1, 6)),                                  // wired, no battery
+                Hd(0x046D, 0xC54D, "USB Receiver", Col(1, 2)),                             // a brand reader has it
+                Hd(0x0764, 0x0501, "UPS Wireless", Col(0x84, 4, new BatCap { Page = 0x85, Usage = 0x66, Min = 0, Max = 100 })) // a UPS
+            }, null);
+            Eq(0, f.Added.Count, "nothing shown");
+        }
+
+        static void T_Generic_UnpluggedAndFailedRead()
+        {
+            var f = new GenFixture(null);
+            var dev = Hd(0x1234, 0x5678, "Acme Wireless Mouse", Col(1, 2, Bat(0, 100)));
+            f.Reader.Poll(new List<HidDev> { dev }, null);
+            f.Value = -1;   // the dongle is there, the mouse does not answer
+            f.Reader.Poll(new List<HidDev> { dev }, null);
+            Eq(DevState.Off, f.Added[0].State, "off");
+            f.Reader.Poll(new List<HidDev>(), null);
+            Eq(DevState.NoReceiver, f.Added[0].State, "unplugged");
+        }
+
+        static void T_Generic_Bluetooth()
+        {
+            var f = new GenFixture(null);
+            f.Reader.Poll(null, new List<BtInfo> {
+                new BtInfo { Name = "MX Master 3S", Level = 80, Connected = true },
+                new BtInfo { Name = "WH-1000XM5", Level = 40, Connected = true },
+                new BtInfo { Name = "Galaxy S24", Level = 90, Connected = true }   // a phone: not gear
+            });
+            Eq(2, f.Added.Count, "mouse and headphones");
+            Eq(DeviceKind.Mouse, f.Added[0].Kind, "mouse"); Eq(80, f.Added[0].Level, "level");
+            Eq(DeviceKind.Headset, f.Added[1].Kind, "headphones");
+            f.Reader.Poll(null, new List<BtInfo> { new BtInfo { Name = "MX Master 3S", Level = 80, Connected = false } });
+            Eq(DevState.Off, f.Added[0].State, "disconnected");
+        }
+
+        static void T_Generic_UnsupportedNeverAtRiskAndShowsNoLevel()
+        {
+            int keep = Risk.Threshold; Risk.Threshold = 15;
+            try
+            {
+                var d = Dev("u", 0, DevState.Ok, false); d.Unsupported = true;
+                True(!Risk.IsAtRisk(d), "never at risk");
+                var row = Rows.Build(new[] { d }, delegate (Device x) { return "x"; })[0];
+                Eq(-1, row.Level, "no level"); Eq(Strings.Unsupported, row.Detail, "detail"); Eq(Accent.Normal, row.Accent, "accent");
+            }
+            finally { Risk.Threshold = keep; }
+        }
+
+        static void T_Generic_ReportUrl()
+        {
+            var d = new HidDev { Vid = 0x1038, Pid = 0x12AD, Product = "Arctis 7 Wireless" };
+            d.Cols.Add(new HidCol { Page = 0xFFC0, Usage = 1, Mi = 3, FeatLen = 64 });
+            string body = Generic.ReportText(d);
+            True(body.Contains("1038") && body.Contains("12AD") && body.Contains("Arctis 7 Wireless") && body.Contains("FFC0"), "ids in the report");
+            True(!body.Contains("\\\\?\\"), "no device paths (they carry serial numbers)");
+        }
+
+        // ---------------------------------------------------------------- SteelSeries, HyperX, Corsair, Logitech headsets (beta)
+        // replies in the "report ID stripped when it is 0" form the reader hands to the protocols
+        static byte[] Rep(int len, params int[] at)   // at: index, value, index, value…
+        {
+            var r = new byte[len];
+            for (int i = 0; i + 1 < at.Length; i += 2) r[at[i]] = (byte)at[i + 1];
+            return r;
+        }
+
+        static Reading Run(ushort vid, ushort pid, Func<byte[], byte[]> device)
+        {
+            var proto = Brands.For(vid, pid);
+            True(proto != null, string.Format("{0:X4}:{1:X4} known", vid, pid));
+            var r = new Reading();
+            foreach (var q in proto.QueriesFor(pid))
+            {
+                var rep = device(q.Req);
+                if (rep != null && q.Match(rep)) q.Apply(rep, r);
+            }
+            return r;
+        }
+
+        static void T_Brands_NovaProWireless()
+        {
+            var r = Run(0x1038, 0x12E0, delegate (byte[] q) { return Rep(64, 0, 0x06, 1, 0xB0, 6, 6, 15, 2); });
+            Eq(75, r.Level, "6 of 8 steps"); Eq(true, r.Charging, "charging"); Eq(false, r.Off, "on");
+            r = Run(0x1038, 0x12E0, delegate (byte[] q) { return Rep(64, 0, 0x06, 1, 0xB0, 6, 6, 15, 1); });
+            Eq(true, r.Off, "headset off");
+        }
+
+        static void T_Brands_Nova7()
+        {
+            var r = Run(0x1038, 0x2202, delegate (byte[] q) { return Rep(8, 0, 0xB0, 2, 3, 3, 3); });   // discrete model
+            Eq(75, r.Level, "3 of 4 steps"); Eq(false, r.Charging, "not charging");
+            r = Run(0x1038, 0x2258, delegate (byte[] q) { return Rep(8, 0, 0xB0, 2, 64, 3, 1); });
+            Eq(64, r.Level, "percent model"); Eq(true, r.Charging, "charging");
+            r = Run(0x1038, 0x2258, delegate (byte[] q) { return Rep(8, 0, 0xB0, 2, 64, 3, 0); });
+            Eq(true, r.Off, "off");
+        }
+
+        static void T_Brands_AeroxWireless()
+        {
+            var r = Run(0x1038, 0x1838, delegate (byte[] q) { Eq((byte)0xD2, q[1], "wireless command"); return Rep(3, 1, 0x80 | 17); });
+            Eq(80, r.Level, "(17-1)*5"); Eq(true, r.Charging, "charging bit");
+            r = Run(0x1038, 0x183A, delegate (byte[] q) { Eq((byte)0x92, q[1], "cable command"); return Rep(3, 1, 11); });
+            Eq(50, r.Level, "by cable");
+        }
+
+        static void T_Brands_CorsairVoid()
+        {
+            var r = Run(0x1B1C, 0x0A14, delegate (byte[] q) { return Rep(16, 0, 0x64, 2, 0x80 | 55, 4, 5); });
+            Eq(55, r.Level, "mic bit dropped"); Eq(true, r.Charging, "charging");
+            r = Run(0x1B1C, 0x0A14, delegate (byte[] q) { return Rep(16, 0, 0x64, 2, 55, 4, 0); });
+            Eq(true, r.Off, "off");
+            True(!Brands.For(0x1B1C, 0x0A14).QueriesFor(0x0A14)[0].Match(Rep(16, 0, 0x65)), "other replies ignored");
+        }
+
+        static void T_Brands_HyperXCloudAlphaChargingHasNoLevel()
+        {
+            var r = Run(0x03F0, 0x098D, delegate (byte[] q) { return q[2] == 0x0B ? null : q[2] == 0x0C ? Rep(31, 0, 0x21, 1, 0xBB, 2, 0x0C, 3, 1) : Rep(31, 0, 0x21, 1, 0xBB, 2, 0x03, 3, 2); });
+            Eq(-1, r.Level, "no level"); Eq(true, r.Charging, "charging"); Eq(false, r.Off, "on");
+        }
+
+        static void T_Brands_CloudFlightVoltage()
+        {
+            Eq(100, Brands.CloudFlightPercent(4000), "full"); Eq(4, Brands.CloudFlightPercent(3600), "low");
+            int mid = Brands.CloudFlightPercent(3800);
+            True(mid > 10 && mid < 90, "middle: " + mid);
+        }
+
+        static void T_Brands_ProX2Lightspeed()
+        {
+            var r = Run(0x046D, 0x0AF7, delegate (byte[] q) { return Rep(64, 0, 0x51, 1, 0x0B, 8, 0x04, 10, 62, 12, 2); });
+            Eq(62, r.Level, "level"); Eq(true, r.Charging, "charging");
+        }
+
+        static void T_BrandReader_OffUnpluggedAndClaimed()
+        {
+            byte[] reply = Rep(64, 0, 0x06, 1, 0xB0, 6, 4, 15, 8);
+            var added = new List<Device>();
+            var rd = new BrandReader(delegate (HidCol c, byte[] q, Func<byte[], bool> m) { return reply; }, added.Add, null);
+            var dev = Hd(0x1038, 0x12E0, "SteelSeries Arctis Nova Pro Wireless", new HidCol { Path = "x", Mi = 4, Page = 0xFFC0, Usage = 1, OutLen = 64, InLen = 64 });
+            rd.Poll(new List<HidDev> { dev });
+            Eq(1, added.Count, "added"); Eq("Arctis Nova Pro Wireless", added[0].Name, "brand dropped from the name");
+            Eq(50, added[0].Level, "level"); Eq(DeviceKind.Headset, added[0].Kind, "headset");
+            reply = null;   // no answer: headset off or out of range
+            rd.Poll(new List<HidDev> { dev });
+            Eq(DevState.Off, added[0].State, "off");
+            rd.Poll(new List<HidDev>());
+            Eq(DevState.NoReceiver, added[0].State, "unplugged");
+            True(Monitor.IsClaimed(dev), "the generic reader leaves it alone");
+        }
+
+        static void T_HidIo_StripsReportIdZero()
+        {
+            Eq(2, HidIo.Normalize(new byte[] { 0, 0xB0, 5 }).Length, "id 0 stripped");
+            Eq(3, HidIo.Normalize(new byte[] { 0x64, 0xB0, 5 }).Length, "numbered kept");
+        }
+
+        // ---------------------------------------------------------------- review fixes (any device)
+        static void T_BrandReader_CableAnswersWhenDongleDoesNot()
+        {
+            var added = new List<Device>();
+            var cableReply = Rep(3, 1, 0x80 | 11);
+            var rd = new BrandReader(delegate (HidCol c, byte[] q, Func<byte[], bool> m) { return c.Path == "cable" ? cableReply : null; }, added.Add, null);
+            var dongle = Hd(0x1038, 0x1838, "Aerox 3 Wireless", new HidCol { Path = "dongle", Mi = 3, OutLen = 64, InLen = 64 });
+            var cable = Hd(0x1038, 0x183A, "Aerox 3 Wireless", new HidCol { Path = "cable", Mi = 3, OutLen = 64, InLen = 64 });
+            rd.Poll(new List<HidDev> { dongle, cable });
+            Eq(1, added.Count, "one row"); Eq(DevState.Ok, added[0].State, "read by cable"); Eq(true, added[0].Charging, "charging");
+            rd.Poll(new List<HidDev> { dongle, cable });
+            Eq(DevState.Ok, added[0].State, "still read once known");
+        }
+
+        static void T_BrandReader_StopsAfterFirstSilence()
+        {
+            int asked = 0;
+            var rd = new BrandReader(delegate (HidCol c, byte[] q, Func<byte[], bool> m) { asked++; return null; }, null, null);
+            rd.Poll(new List<HidDev> { Hd(0x03F0, 0x02CC, "Cloud III S Wireless", new HidCol { Path = "x", Mi = 3, OutLen = 64, InLen = 64 }) });
+            Eq(1, asked, "an off headset costs one timeout, not three");
+        }
+
+        static void T_Brands_ImplausibleRepliesIgnored()
+        {
+            var nova = Brands.For(0x1038, 0x2202).QueriesFor(0x2202)[0];
+            True(!nova.Match(Rep(8, 2, 9, 3, 7)), "9 steps of 4 and status 7: another app's report");
+            var aerox = Brands.For(0x1038, 0x1838).QueriesFor(0x1838)[0];
+            True(!aerox.Match(Rep(3, 1, 0x7F)), "level code out of range");
+            var flight = Brands.For(0x0951, 0x16C4).QueriesFor(0x16C4)[0];
+            True(!flight.Match(Rep(20, 3, 0x00, 4, 0x10)), "16 mV is not a battery");
+        }
+
+        static void T_Generic_ZeroDigitizerGamepadAndWords()
+        {
+            var f = new GenFixture(null) { Value = 0 };
+            f.Reader.Poll(new List<HidDev> {
+                Hd(1, 1, "Acme Wireless Mouse", Col(1, 2, Bat(0, 100))),                  // reads 0: not a real 0 %
+                Hd(2, 2, "Wacom Tablet", Col(0x0D, 2, Bat(0, 100))),                        // pen battery on a tablet
+                Hd(3, 3, "Wireless Controller", Col(1, 5)),                                 // a gamepad on a cable
+                Hd(4, 4, "Thunderbolt Dock", Col(0xFF00, 1)),
+                Hd(5, 5, "JBL Quantum 400", Col(0x0C, 1)) }, null);
+            Eq(1, f.Added.Count, "only the mouse");
+            Eq(true, f.Added[0].Unsupported, "a 0 reading from a wireless mouse: not supported, never 0 %");
+        }
+
+        static void T_Generic_DeclaredButSilentIsUnsupported()
+        {
+            var f = new GenFixture(null) { Value = -1 };
+            f.Reader.Poll(new List<HidDev> { Hd(1, 1, "Acme 2.4G Receiver", Col(1, 2, Bat(0, 100))) }, null);
+            Eq(1, f.Added.Count, "shown"); Eq(true, f.Added[0].Unsupported, "as not supported");
+        }
+
+        static void T_Generic_RemainingCapacityOnlyAsPercent()
+        {
+            var f = new GenFixture(null) { Value = 50 };
+            f.Reader.Poll(new List<HidDev> { Hd(1, 1, "Acme Wireless Mouse", Col(1, 2, new BatCap { Page = 0x85, Usage = 0x66, Min = 0, Max = 3000 })) }, null);
+            Eq(true, f.Added[0].Unsupported, "an absolute capacity is not a percentage");
+        }
+
+        static void T_Generic_BluetoothPrefersConnectedNode()
+        {
+            var f = new GenFixture(null);
+            f.Reader.Poll(null, new List<BtInfo> { new BtInfo { Name = "WH-1000XM5", Level = 40, Connected = false }, new BtInfo { Name = "WH-1000XM5", Level = 60, Connected = true } });
+            Eq(1, f.Added.Count, "one row"); Eq(DevState.Ok, f.Added[0].State, "connected"); Eq(60, f.Added[0].Level, "its level");
+        }
+
+        static void T_Monitor_LogitechClaimOnlyWhatItReads()
+        {
+            True(Monitor.IsClaimed(Hd(0x046D, 0xC54D, "USB Receiver", Col(0xFF00, 2))), "the receiver it reads");
+            True(!Monitor.IsClaimed(Hd(0x046D, 0xC52B, "USB Receiver", Col(0xFF00, 2))), "a Unifying receiver is not read yet");
+        }
     }
 }

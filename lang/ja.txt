@@ -6,6 +6,7 @@ NoDevices = 接続されているデバイスはありません
 Learning = 学習中…
 FullyCharged = 充電完了
 Charging = 充電中
+Unsupported = 未対応 · クリックして報告
 FullIn = あと {0} で満充電
 Left = 残り {0}
 Minutes = 約{0}分

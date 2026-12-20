@@ -43,8 +43,16 @@ Each peripheral brand wants its own app running in the background just to tell y
 | AULA | 2.4 GHz receiver or cable | X5 Ultra |
 | MCHOSE | 2.4 GHz receiver or cable | V9 PRO headset |
 | Razer mice (beta) | HyperSpeed dongle or the USB cable | Not yet tested on hardware: built from the protocol documented by [OpenRazer](https://openrazer.github.io) |
+| SteelSeries (beta) | Arctis and Arctis Nova headsets; Aerox, Prime and Rival wireless mice | Not yet tested on hardware: built from the protocols documented by [HeadsetControl](https://github.com/Sapd/HeadsetControl) and [rivalcfg](https://github.com/flozz/rivalcfg) |
+| HyperX (beta) | Cloud II, Cloud III S, Cloud Alpha, Cloud Alpha 2 and Cloud Flight wireless headsets | Not yet tested on hardware (HeadsetControl) |
+| Corsair (beta) | Void, HS70 and Virtuoso XT/SE wireless headsets | Not yet tested on hardware (HeadsetControl) |
+| Logitech headsets (beta) | PRO X 2 LIGHTSPEED | Not yet tested on hardware (HeadsetControl) |
+| Any Bluetooth device (beta) | Mice, keyboards and headphones Windows already knows the battery of | Not yet tested on hardware |
+| Any USB device that declares its battery (beta) | The standard HID battery value, any brand | Not yet tested on hardware |
 
-Logitech keyboards on the same receivers work too. Razer support is a beta for mice (Viper, DeathAdder, Basilisk and others): if you own one, telling us whether it works is the most useful thing you can do. Razer headsets use another protocol and are not supported. Next: ZOWIE, SteelSeries and HyperX (planned, not supported yet). If yours is missing, please [open an issue](../../issues) with its name and USB IDs (Device Manager → the device → Details → Hardware Ids).
+Logitech keyboards on the same receivers work too. Razer support is a beta for mice (Viper, DeathAdder, Basilisk and others): if you own one, telling us whether it works is the most useful thing you can do. Razer headsets use another protocol and are not supported yet.
+
+Plug in anything else that says it is wireless and it still shows up, marked "not supported yet". Click it: GearBattery copies its name and USB IDs (never its serial number) and opens a pre-filled GitHub issue, so the next release can read it.
 
 > [!NOTE]
 > GearBattery reads the battery through the same vendor channel the official apps use, so you can close the brand's app. Logitech G HUB can stay open at the same time.

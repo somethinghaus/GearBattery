@@ -225,7 +225,7 @@ namespace GearBattery
             head.Controls.Add(pic);
             var name = Text_(Prefs.DisplayName(d), Fonts.Get(Px(15), true), th.Text, th.Card);
             name.AutoSize = false; name.AutoEllipsis = true; name.Size = new Size(Inner - Px(88), name.PreferredHeight);
-            string state = d.Connected ? string.Format(Strings.ConnectedAt, d.Level) : Strings.NotConnected;
+            string state = d.Unsupported ? Strings.Unsupported.Split('\u00b7')[0].Trim() : d.Connected ? string.Format(Strings.ConnectedAt, d.Level) : Strings.NotConnected;
             if (Prefs.DisplayName(d) != d.Model) state = d.Model + " · " + state;
             var st = Text_(state, Fonts.Get(Px(12), false), th.Text2, th.Card);
             st.AutoSize = false; st.AutoEllipsis = true; st.Size = new Size(Inner - Px(88), st.PreferredHeight);
