@@ -127,3 +127,14 @@ To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the
   rebuild, a 12 MP photo import used ~200 MB, an unknown Logitech cable device could hide the mouse
   for good, one corrupt history line dropped the rest, and a device-declared report length could
   overflow the read buffer. The test tools, which fake keystrokes, no longer ship in the release exe.
+
+## A slow handle leak that was not a leak (20 Dec)
+
+A 15-minute watch of the running app showed its handle count climbing by about 10 a minute and
+never falling. Counting the handles by type found the culprit: 2 thread handles and 8 events a
+minute. The 30-second poll ran on .NET's shared thread pool, which retires its idle thread between
+polls and starts a new one for the next. A finished thread keeps its handle and four events until a
+garbage collection, and an app this frugal almost never triggers one, so they piled up for hours.
+All periodic work now runs on one thread of its own. It was tested first: the same thread on every
+tick, a delayed check that runs once however often it is armed, jobs posted between ticks, and a
+failed poll that does not stop the polling.

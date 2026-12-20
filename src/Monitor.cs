@@ -427,7 +427,16 @@ namespace GearBattery
         readonly HidLink mouseWired = new HidLink(0x38A6, 0x2F08, 0xFFA8);
         DateTime lastWired = DateTime.MinValue;
         public Action Changed;
-        System.Threading.Timer timer, late;   // late: a single timer for "no response in 2.5 s" (without tying up threads)
+        Poller poller;   // one thread of its own for the 30 s poll, the 2.5 s "no answer" check and on-demand jobs
+
+        // run on the poller thread (the thread pool would start a new thread each time, see Poller)
+        public void Post(Action job)
+        {
+            var p = poller;
+            if (p != null) p.Post(job); else ThreadPool.QueueUserWorkItem(delegate { job(); });
+        }
+
+        public void QueryNow() { Post(QueryAll); }
 
         public void Start()
         {
@@ -475,22 +484,23 @@ namespace GearBattery
             mouseWired.Start();
             headLink.Start();
             logi.Start();
-            ThreadPool.QueueUserWorkItem(delegate { razer.Query(); brands.Query(); generic.Query(); });
             // safety net: devices already notify on their own, but ask every 30 s
-            late = new System.Threading.Timer(delegate { logi.CheckTimeout(); CheckTimeouts(); }, null, 2500, Timeout.Infinite);
-            timer = new System.Threading.Timer(delegate { QueryAll(); CheckTimeouts(); }, null, 30000, 30000);
+            poller = new Poller(delegate { QueryAll(); CheckTimeouts(); }, 30000, delegate { logi.CheckTimeout(); CheckTimeouts(); }, 2500);
+            poller.Start(30000);
+            poller.ArmLate();
+            Post(delegate { razer.Query(); brands.Query(); generic.Query(); });
         }
 
         public void RetryOpen()
         {
             logi.Retry(); mouseLink.Retry(); mouseWired.Retry(); headLink.Retry(); wiredLink.Retry();
-            razer.Retry(); HidScan.Invalidate(); ThreadPool.QueueUserWorkItem(delegate { razer.Query(); brands.Query(); generic.Query(); });
+            razer.Retry(); HidScan.Invalidate(); Post(delegate { razer.Query(); brands.Query(); generic.Query(); });
         }
 
         public void QueryAll()
         {
             QueryMouse(); QueryHeadset(); logi.Query();
-            if (late != null) late.Change(2500, Timeout.Infinite);
+            if (poller != null) poller.ArmLate();
             razer.Query();   // each Razer request waits for the dongle
             brands.Query();
             generic.Query();
@@ -508,7 +518,7 @@ namespace GearBattery
         {
             Headset.LastQuery = DateTime.Now;
             headLink.Send(0x55, 0x65, 0x01);   // BLK read battery
-            if (late != null) late.Change(2500, Timeout.Infinite);
+            if (poller != null) poller.ArmLate();
         }
 
         void CheckTimeouts()
@@ -537,7 +547,7 @@ namespace GearBattery
                     Set(Mouse, DevState.Ok);
                     break;
                 case 0x80:   // the mouse reported that something changed (battery, connection, ...): ask again
-                    ThreadPool.QueueUserWorkItem(delegate { QueryMouse(); });
+                    Post(QueryMouse);
                     break;
             }
         }
@@ -554,7 +564,7 @@ namespace GearBattery
             }
             else
             {
-                ThreadPool.QueueUserWorkItem(delegate { QueryHeadset(); });
+                Post(QueryHeadset);
             }
         }
 

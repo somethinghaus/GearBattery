@@ -1026,5 +1026,63 @@ namespace GearBattery.Tests
             True(Monitor.IsClaimed(Hd(0x046D, 0xC54D, "USB Receiver", Col(0xFF00, 2))), "the receiver it reads");
             True(!Monitor.IsClaimed(Hd(0x046D, 0xC52B, "USB Receiver", Col(0xFF00, 2))), "a Unifying receiver is not read yet");
         }
+    
+        // ---------------------------------------------------------------- Poller: one thread of its own
+        // The 30 s poll ran on the thread pool, which retires its idle thread between polls and starts a new one;
+        // each dead thread kept 1 thread + 4 event handles until a GC, so handles grew for hours.
+        static List<int> Collect(Action<Poller, List<int>> run)
+        {
+            var ids = new List<int>();
+            Poller p = null;
+            p = new Poller(delegate { lock (ids) ids.Add(System.Threading.Thread.CurrentThread.ManagedThreadId); }, 40,
+                           delegate { }, 1000);
+            run(p, ids);
+            p.Stop();
+            lock (ids) return new List<int>(ids);
+        }
+
+        static void T_Poller_TicksRunOnOneDedicatedThread()
+        {
+            var ids = Collect(delegate (Poller p, List<int> l) { p.Start(0); System.Threading.Thread.Sleep(400); });
+            True(ids.Count >= 4, "ticks every 40 ms, got " + ids.Count);
+            True(ids.TrueForAll(i => i == ids[0]), "every tick on the same thread");
+            True(ids[0] != System.Threading.Thread.CurrentThread.ManagedThreadId, "not on the caller's thread");
+        }
+
+        static void T_Poller_LateRunsOnceAfterItsDelay()
+        {
+            int late = 0;
+            var p = new Poller(delegate { }, 60000, delegate { System.Threading.Interlocked.Increment(ref late); }, 80);
+            p.Start(60000);
+            p.ArmLate(); p.ArmLate();
+            System.Threading.Thread.Sleep(30);
+            Eq(0, late, "not before its delay");
+            System.Threading.Thread.Sleep(250);
+            p.Stop();
+            Eq(1, late, "armed twice, runs once");
+        }
+
+        static void T_Poller_PostRunsSoonOnThePollerThread()
+        {
+            int tickThread = 0, postThread = 0;
+            var done = new System.Threading.ManualResetEvent(false);
+            var p = new Poller(delegate { tickThread = System.Threading.Thread.CurrentThread.ManagedThreadId; }, 60000, delegate { }, 1000);
+            p.Start(0);
+            System.Threading.Thread.Sleep(50);
+            p.Post(delegate { postThread = System.Threading.Thread.CurrentThread.ManagedThreadId; done.Set(); });
+            True(done.WaitOne(500), "a posted job runs without waiting for the next tick");
+            p.Stop();
+            Eq(tickThread, postThread, "on the poller's own thread");
+        }
+
+        static void T_Poller_AJobThatThrowsDoesNotStopIt()
+        {
+            int ticks = 0;
+            var p = new Poller(delegate { if (System.Threading.Interlocked.Increment(ref ticks) == 1) throw new Exception("boom"); }, 40, delegate { }, 1000);
+            p.Start(0);
+            System.Threading.Thread.Sleep(300);
+            p.Stop();
+            True(ticks >= 3, "keeps ticking after an exception, got " + ticks);
+        }
     }
 }

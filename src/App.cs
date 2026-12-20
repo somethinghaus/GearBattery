@@ -110,8 +110,8 @@ namespace GearBattery
             if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
             var wa = Screen.PrimaryScreen.WorkingArea;
             popup = Popup.Open(mon, new Point(wa.Right, wa.Bottom));
-            popup.FormClosed += delegate { popup = null; ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
-            ThreadPool.QueueUserWorkItem(delegate { mon.QueryAll(); });
+            popup.FormClosed += delegate { popup = null; mon.Post(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
+            mon.QueryNow();
         }
 
         void TogglePopup()
@@ -119,8 +119,8 @@ namespace GearBattery
             if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
             if ((DateTime.Now - Popup.LastClosed).TotalMilliseconds < 250) return;   // the click that closed it
             popup = Popup.Open(mon, Cursor.Position);
-            popup.FormClosed += delegate { popup = null; ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
-            ThreadPool.QueueUserWorkItem(delegate { mon.QueryAll(); });   // fresh reading on open
+            popup.FormClosed += delegate { popup = null; mon.Post(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
+            mon.QueryNow();   // fresh reading on open
         }
 
         void UpdateUi()
