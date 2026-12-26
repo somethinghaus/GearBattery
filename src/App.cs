@@ -30,7 +30,7 @@ namespace GearBattery
 
     partial class App : ApplicationContext
     {
-        public const string Version = "2.0.0";
+        public const string Version = "1.0.0";   // also in the file properties and the support report
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", AppName = "GearBattery";
         readonly Monitor mon = new Monitor();
         readonly NotifyIcon tray;
@@ -39,7 +39,6 @@ namespace GearBattery
         Popup popup;
         ContextMenuStrip menu;
         LogoState shownState = (LogoState)(-1);
-        bool shownLight;
         int shownSize;
         internal static string UiTestOut;   // dev builds only (--uitest)
         readonly System.Windows.Forms.Timer remindLater = new System.Windows.Forms.Timer { Interval = 60000 };   // only runs while a reminder is pending
@@ -71,6 +70,10 @@ namespace GearBattery
             SystemEvents.DisplaySettingsChanged += delegate { ui.Post(delegate { shownState = (LogoState)(-1); UpdateUi(); }, null); };
             mon.Changed = delegate { ui.Post(delegate { UpdateUi(); }, null); };
 
+#if DEVTOOLS
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--settings") >= 0)   // opens on the settings, to look at the real window
+            { var once = new System.Windows.Forms.Timer { Interval = 300 }; once.Tick += delegate { once.Dispose(); OpenSettings(); }; once.Start(); }
+#endif
             if (demo)   // fake states to review the design (without touching the devices)
             {
                 mon.Logitech.State = DevState.Ok; mon.Logitech.Level = 62;
@@ -107,7 +110,7 @@ namespace GearBattery
         // from the hotkey: open next to the notification area of the primary screen (the mouse may be elsewhere)
         internal void TogglePopupFromKeyboard()
         {
-            if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
+            if (popup != null && !popup.IsDisposed) { if (popup.Leaving) popup.Reopen(); else popup.Dismiss(); return; }
             var wa = Screen.PrimaryScreen.WorkingArea;
             popup = Popup.Open(mon, new Point(wa.Right, wa.Bottom));
             popup.FormClosed += delegate { popup = null; mon.Post(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
@@ -116,8 +119,9 @@ namespace GearBattery
 
         void TogglePopup()
         {
-            if (popup != null && !popup.IsDisposed) { popup.Close(); return; }
+            if (popup != null && !popup.IsDisposed && !popup.Leaving) { popup.Dismiss(); return; }
             if ((DateTime.Now - Popup.LastClosed).TotalMilliseconds < 250) return;   // the click that closed it
+            if (popup != null && !popup.IsDisposed) { popup.Reopen(); return; }
             popup = Popup.Open(mon, Cursor.Position);
             popup.FormClosed += delegate { popup = null; mon.Post(delegate { Thread.Sleep(300); Native.TrimMemory(); }); };
             mon.QueryNow();   // fresh reading on open
@@ -126,17 +130,16 @@ namespace GearBattery
         void UpdateUi()
         {
             LogoState st = Risk.Any(mon.Devices) ? LogoState.Risk : LogoState.Normal;
-            bool light = Theme.ReadLight("SystemUsesLightTheme");
             int size = SystemInformation.SmallIconSize.Width;
-            if (st != shownState || light != shownLight || size != shownSize)   // only redraw when something changed
+            if (st != shownState || size != shownSize)   // only redraw when something changed
             {
-                using (var bmp = Logo.Render(size, st, light))
+                using (var bmp = Logo.Render(size, st))
                 {
                     Icon old = tray.Icon;
                     tray.Icon = Logo.ToIcon(bmp);
                     if (old != null) old.Dispose();
                 }
-                shownState = st; shownLight = light; shownSize = size;
+                shownState = st; shownSize = size;
             }
             tray.Text = Tooltip();
             TryRemind();
@@ -178,7 +181,7 @@ namespace GearBattery
         {
             var sb = new System.Text.StringBuilder(AppName);
             foreach (var d in mon.Devices)
-                if (Prefs.Visible(d) && !d.Unsupported) sb.Append("\n" + Prefs.DisplayName(d) + " " + d.Level + "%");
+                if (Prefs.Visible(d) && !d.Unsupported) sb.Append("\n" + Prefs.DisplayName(d) + " " + (d.LevelUnknown ? "\u2014" : d.Level + "%"));
             string s = sb.ToString();
             return s.Length > 63 ? s.Substring(0, 63) : s;   // NotifyIcon limit
         }
@@ -214,15 +217,14 @@ namespace GearBattery
                 AutostartOn = AutostartEnabled,
                 ToggleAutostart = ToggleAutostart,
                 Changed = delegate { UpdateUi(); if (popup != null && !popup.IsDisposed) popup.Refresh2(); },
-                ThemeChanged = ApplyTheme,
+                ThemeChanged = ApplyTheme, AskDevices = mon.QueryNow,
                 ChoosePicture = ChoosePicture,
                 SetHotkey = delegate (Keys k)
                 {
                     if (!Hotkey.Register(msg.Handle, k)) { Hotkey.Register(msg.Handle, Prefs.Hotkey); return false; }
                     Prefs.Hotkey = k; Prefs.Save(); return true;
                 },
-                PauseHotkey = delegate (bool pause) { if (pause) Hotkey.Unregister(msg.Handle); else Hotkey.Register(msg.Handle, Prefs.Hotkey); },
-                Icon = tray.Icon
+                PauseHotkey = delegate (bool pause) { if (pause) Hotkey.Unregister(msg.Handle); else Hotkey.Register(msg.Handle, Prefs.Hotkey); }
             });
         }
 
@@ -289,13 +291,15 @@ namespace GearBattery
         static void Main(string[] args)
         {
 #if DEVTOOLS
-            if (args.Length > 1 && args[0] == "--readme") { ReadmeShots.Write(args[1]); return; }
+            if (args.Length > 1 && args[0] == "--appicon") { Logo.WriteAppIcon(args[1]); return; }   // res\gearbattery.ico
+            if (args.Length > 1 && args[0] == "--readme") { ReadmeShots.Write(args[1], args.Length > 2 ? args[2] : null); return; }
 #endif
             if (args.Length > 1 && args[0] == "--icons") { Logo.WriteSheet(args[1]); return; }        // tray icons as PNG
             if (args.Length > 2 && args[0] == "--import")   // --import <key> <image>: same as the "Device pictures" menu
             { string err = DeviceImages.Import(args[1], args[2]); if (err != null) Console.Error.WriteLine(err); return; }
             if (args.Length > 1 && args[0] == "--preview") { Preview.Popups(args[1]); return; }      // popups as PNG
 #if DEVTOOLS
+            if (args.Length > 2 && args[0] == "--historyshot") { Preview.RealHistory(args[1], args[2]); return; }
             if (args.Length > 1 && args[0] == "--langcheck") { Environment.ExitCode = LangCheck.Run(args[1]); return; }   // all languages
 #endif
 #if DEVTOOLS
@@ -332,13 +336,25 @@ namespace GearBattery
                 return;
             }
 #endif
+#if DEVTOOLS
+            if (args.Length > 1 && args[0] == "--airpods")   // diagnostics: paired Apple headsets and what is heard (no addresses)
+            {
+                var o = new List<string>(); var ear = new AppleListener();
+                foreach (var n in HidScan.Apple()) o.Add(string.Format("paired: {0} {1:X4} connected={2} windows-knows={3}", n.Name, n.Model, n.Connected, n.WindowsKnows));
+                bool on = ear.Start(a => { int l; bool c; a.Shown(out l, out c); lock (o) o.Add(string.Format("heard: {0:X4} {1} dBm, left {2} right {3} case {4}, shown {5} charging={6}", a.Model, a.Rssi, a.Left, a.Right, a.Case, l, c)); });
+                Thread.Sleep(args.Length > 2 ? int.Parse(args[2]) : 4000);
+                lock (o) o.Add("listener: started=" + on + " status=" + ear.Status + " error=" + ear.Error);
+                ear.Stop(); lock (o) System.IO.File.WriteAllLines(args[1], o.ToArray());
+                return;
+            }
+#endif
             if (args.Length > 1 && args[0] == "--check")   // diagnostics: write the state to a file
             {
                 var m = new Monitor(); m.History.ReadOnly = true; m.Start();
-                Thread.Sleep(3500);
+                Thread.Sleep(args.Length > 2 ? int.Parse(args[2]) : 3500);   // a headset on its cable speaks only every 10 s
                 var sb = new System.Text.StringBuilder();
                 foreach (var d in m.Devices)
-                    sb.Append(d.Model + ": " + d.State + " " + d.Level + "% charging=" + d.Charging + " full=" + d.Full + "\r\n");
+                    sb.Append(d.Model + ": " + d.State + " " + d.Level + (d.LevelUnknown ? "% (old)" : "%") + " charging=" + d.Charging + " full=" + d.Full + "\r\n");
                 System.IO.File.WriteAllText(args[1], sb.ToString());
                 return;
             }
@@ -346,7 +362,12 @@ namespace GearBattery
             if (args.Length > 1 && args[0] == "--uitest") { UiTestOut = args[1]; args = new[] { "--demo" }; }
 #endif
             bool created;
-            using (var mutex = new Mutex(true, @"Local\GearBattery", out created))
+            string one = @"Local\GearBattery";
+#if DEVTOOLS
+            if (UiTestOut != null) one += ".uitest";   // runs next to the installed app
+            else if (Array.IndexOf(args, "--demo") >= 0) one += ".demo";
+#endif
+            using (var mutex = new Mutex(true, one, out created))
             {
                 if (!created) return;
                 try { if (!Native.SetProcessDpiAwarenessContext(new IntPtr(-4))) Native.SetProcessDPIAware(); }
@@ -400,13 +421,17 @@ namespace GearBattery
             var scen = new Dictionary<string, List<Device>>
             {
                 { "1_normal", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h1", "PRO X 2 LIGHTSPEED", DeviceKind.Headset, 41, true, false) } },
-                { "2_low", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 9, false, false), D("h2", "BlackShark V3 Pro", DeviceKind.Headset, 41, false, false) } },
+                { "2_low", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 9, false, false), D("h2", "Arctis Nova 5", DeviceKind.Headset, 41, false, false) } },
                 { "3_lowcharging", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 9, true, false), D("h3", "Arctis Nova Pro Wireless", DeviceKind.Headset, 12, false, false) } },
                 { "4_full", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 100, true, true), D("learn", "PRO X 2 LIGHTSPEED", DeviceKind.Headset, 77, false, false) } },
-                { "5_one", new List<Device> { D("m3", "ZOWIE EC2-DW", DeviceKind.Mouse, 54, false, false) } },
-                { "6_many", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h2", "BlackShark V3 Pro", DeviceKind.Headset, 41, true, false),
-                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("m3", "ZOWIE EC2-DW", DeviceKind.Mouse, 100, false, false) } },
+                { "5_one", new List<Device> { D("m3", "DeathAdder V2 Pro", DeviceKind.Mouse, 54, false, false) } },
+                { "6_many", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h2", "Arctis Nova 5", DeviceKind.Headset, 41, true, false),
+                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("m3", "DeathAdder V2 Pro", DeviceKind.Mouse, 100, false, false) } },
+                // with pictures: the files come from the folder given to --readme, otherwise the built-in icons
+                { "9_photos", new List<Device> { D("p-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), D("h2", "Arctis Nova 5", DeviceKind.Headset, 41, true, false),
+                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("p-dav2", "DeathAdder V2 Pro", DeviceKind.Mouse, 100, false, false) } },
                 { "7_empty", new List<Device>() },
+                { "9_nolevel", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), new Device { Key = "h9", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset, State = DevState.Ok, Level = 20, Charging = true, LevelUnknown = true } } },
                 { "8_unsupported", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), new Device { Key = "gen-x", Model = "Kone XP Air Dongle", Kind = DeviceKind.Mouse, State = DevState.Ok, Unsupported = true } } },
             };
             foreach (var sc in scen)
@@ -414,7 +439,59 @@ namespace GearBattery
                     Save(dir, sc.Key + "_" + (dark ? "dark" : "light") + "_100.png", 1f, Theme.Make(dark), Rows.Build(sc.Value, est));
             foreach (float k in new[] { 1.25f, 1.5f, 2f })
                 Save(dir, "1_normal_dark_" + (k * 100) + ".png", k, Theme.Make(true), Rows.Build(scen["6_many"], est));
+            Save(dir, "9_photos_dark_200.png", 2f, Theme.Make(true), Rows.Build(scen["9_photos"], est));
+
+            // the history: a made-up fortnight of a mouse used in the evening and charged twice
+            var now = new DateTime(2026, 12, 20, 21, 30, 0);
+            var recs = Fortnight(now);
+            var one = Rows.Build(new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, recs[recs.Count - 1].Level, false, false) }, est)[0];
+            for (int r = 0; r < 3; r++)
+            {
+                var spans = HistoryChart.Series(recs, "m2", HistoryChart.Edges(r, now)[0], now, true, false);
+                foreach (bool dark in new[] { true, false }) Shot(dir, "10_history" + r + "_" + (dark ? "dark" : "light") + "_100.png", 1f, dark, one, spans, r, now, dark ? -1 : 60);
+                if (r == 1) foreach (float k in new[] { 1.25f, 1.5f, 2f }) Shot(dir, "10_history1_dark_" + (k * 100) + ".png", k, true, one, spans, r, now, 60);
+            }
+            Shot(dir, "10_history_empty_dark_100.png", 1f, true, one, new List<Span>(), 1, now, -1);
         }
+
+        static void Shot(string dir, string name, float k, bool dark, Row row, List<Span> spans, int range, DateTime now, int hover)
+        {
+            using (var b = Popup.RenderHistory(k, Theme.Make(dark), row, spans, range, now, hover)) b.Save(System.IO.Path.Combine(dir, name));
+        }
+
+        static List<History.Rec> Fortnight(DateTime now)
+        {
+            var l = new List<History.Rec>(); int level = 74;
+            for (int day = 13; day >= 0; day--)
+            {
+                var t = now.Date.AddDays(-day).AddHours(day % 7 < 2 ? 14 : 18);
+                var until = day == 0 ? now : now.Date.AddDays(-day).AddHours(23.6);
+                char kind = 'I';
+                for (; t < until; t = t.AddMinutes(25)) { l.Add(new History.Rec { Dev = "m2", T = t, Level = level, Kind = kind }); kind = 'C'; if (level > 2) level -= t.Minute % 2 == 0 || level % 3 == 0 ? 1 : 2; }
+                if (day == 0) break;
+                l.Add(new History.Rec { Dev = "m2", T = until, Level = level, Kind = 'O' });
+                if (level < 18) for (int i = 0; level < 100; i++) { level = Math.Min(100, level + 4); l.Add(new History.Rec { Dev = "m2", T = until.AddMinutes(5 + i * 5), Level = level, Kind = i == 0 ? 'I' : 'C', Chg = true }); }
+                if (l[l.Count - 1].Chg) l.Add(new History.Rec { Dev = "m2", T = l[l.Count - 1].T.AddMinutes(10), Level = level, Kind = 'O', Chg = true });
+            }
+            return l;
+        }
+
+#if DEVTOOLS
+        // --historyshot <history.csv> <folder>: the chart of a real history file, to review it
+        public static void RealHistory(string csv, string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            var recs = new List<History.Rec>();
+            foreach (var line in System.IO.File.ReadAllLines(csv)) { object o = History.ParseLine(line); if (o != null) recs.Add((History.Rec)o); }
+            var now = recs[recs.Count - 1].T.AddMinutes(1);
+            foreach (var key in new[] { "lg-sl2", "mchose-v9", "aula-x5" })
+            {
+                int level = 0; foreach (var r in recs) if (r.Dev == key) level = r.Level;
+                var row = Rows.Build(new[] { D(key, key, key == "mchose-v9" ? DeviceKind.Headset : DeviceKind.Mouse, level, false, false) }, d => "")[0];
+                for (int i = 0; i < 3; i++) Shot(dir, key + i + ".png", 1f, true, row, HistoryChart.Series(recs, key, HistoryChart.Edges(i, now)[0], now, key != "aula-x5", key == "mchose-v9"), i, now, i == 2 ? 80 : -1);
+            }
+        }
+#endif
 
         static void Save(string dir, string name, float k, Theme th, List<Row> rows)
         {

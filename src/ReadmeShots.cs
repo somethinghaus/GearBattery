@@ -8,12 +8,12 @@ namespace GearBattery
 {
     static class ReadmeShots
     {
-        public static void Write(string dir)
+        public static void Write(string dir, string photos)
         {
             Directory.CreateDirectory(dir);
-            DeviceImages.Off = true;
-            using (var b = Logo.Render(128, LogoState.Normal, false)) b.Save(Path.Combine(dir, "logo-dark.png"), ImageFormat.Png);
-            using (var b = Logo.Render(128, LogoState.Normal, true)) b.Save(Path.Combine(dir, "logo-light.png"), ImageFormat.Png);
+            DeviceImages.Off = photos == null; DeviceImages.From = photos;
+            using (var b = Logo.Mark(128, false)) b.Save(Path.Combine(dir, "logo-dark.png"), ImageFormat.Png);
+            using (var b = Logo.Mark(128, true)) b.Save(Path.Combine(dir, "logo-light.png"), ImageFormat.Png);
             Preview.Popups(dir);
             Logo.WriteSheet(dir);
             LangCheck.Run(Path.Combine(dir, "lang"));   // the settings and the popup in each language

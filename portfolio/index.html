@@ -14,10 +14,9 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="mark" viewBox="8 8 48 48">
-    <path style="fill:var(--energy,#00E5FF)" d="M54.726 24.285 A24 24 0 0 1 46.981 50.750 L41.259 43.588 A14.833 14.833 0 0 0 46.046 27.232 Z"/>
-    <path style="fill:var(--bars,#F2F2F2)" d="M43.864 52.863 A24 24 0 0 1 16.413 50.250 L22.367 43.279 A14.833 14.833 0 0 0 39.332 44.894 Z"/>
-    <path style="fill:var(--bars,#F2F2F2)" d="M13.750 47.587 A24 24 0 0 1 11.137 20.136 L19.106 24.668 A14.833 14.833 0 0 0 20.721 41.633 Z"/>
-    <path style="fill:var(--bars,#F2F2F2)" d="M13.250 17.019 A24 24 0 0 1 39.715 9.274 L36.768 17.954 A14.833 14.833 0 0 0 20.412 22.741 Z"/>
+    <path style="fill:var(--energy,#00E5FF)" d="M54.728 24.290 A24 24 0 0 1 37.409 55.383 L36.400 46.165 A14.833 14.833 0 0 0 46.047 27.235 Z"/>
+    <path style="fill:var(--bars,#F2F2F2)" d="M31.777 55.999 A24 24 0 0 1 8.001 32.223 L17.218 33.232 A14.833 14.833 0 0 0 30.768 46.782 Z"/>
+    <path style="fill:var(--bars,#F2F2F2)" d="M8.617 26.591 A24 24 0 0 1 39.710 9.272 L36.765 17.953 A14.833 14.833 0 0 0 17.835 27.600 Z"/>
   </symbol>
 </svg>
 <a class="skip" href="#main">Skip to the case study</a>
@@ -56,7 +55,7 @@
     </div>
     <figure class="open-figure">
       <div class="desk">
-        <img class="popup" src="media/1_normal_dark_200.png" width="640" height="712" alt="The GearBattery popup in the dark theme: a mouse at 62% with about 14 hours left, a headset charging at 41% and full in about 1 hour 10, a keyboard at 3% in orange with about 40 minutes left, and a second mouse at 100%.">
+        <img class="popup" src="media/1_normal_dark_200.png" width="668" height="730" alt="The GearBattery popup in the dark theme: a mouse at 62% with about 14 hours left, a headset charging at 41% and full in about 1 hour 10, a keyboard at 3% in orange with about 40 minutes left, and a second mouse at 100%.">
         <div class="taskbar" aria-hidden="true">
           <span class="tray-slot"><img src="media/icon_16_normal_dark.png" srcset="media/icon_16_normal_dark.png 1x, media/icon_32_normal_dark.png 2x" width="16" height="16" alt=""></span>
           <span class="clock">18:42<br>19/12/2026</span>
@@ -91,7 +90,7 @@
         <li>
           <h3>Invisible cost</h3>
           <p>The app must never be the reason a game stutters or an anti-cheat complains.</p>
-          <p class="shows">A single 160 KB exe, no polling loops, about <em>3–5 MB</em> of memory in use.</p>
+          <p class="shows">A single exe under 400 KB that wakes every 30 seconds, about <em>1–4 MB</em> of memory in use.</p>
         </li>
         <li>
           <h3>Honest numbers</h3>
@@ -106,7 +105,7 @@
         <li>
           <h3>Neutral across brands</h3>
           <p>The app belongs to the player's setup, not to any one peripheral maker. No brand's colours or shapes.</p>
-          <p class="shows">One protocol at a time, starting with the gear the pros use: Logitech, then Razer, ZOWIE, SteelSeries and HyperX.</p>
+          <p class="shows">One protocol at a time, starting with the gear the pros use. Many esports mice share the same few chips, so one table covers hundreds of models, all in beta.</p>
         </li>
       </ul>
     </div>
@@ -130,7 +129,7 @@
 
       <h3 class="sub-head">Bar Arc</h3>
       <div class="prose">
-        <p>A battery gauge bent into a dial: an open ring cut into four bars. The first bar, next to the opening, is the energy. When a device is at risk, only that bar stays lit, in orange, and the other three dim. Each bar that goes out is charge that has gone.</p>
+        <p>A battery gauge bent into a dial: an open ring cut into three bars. The first bar, next to the opening, is the energy. When a device is at risk, only that bar stays lit, in orange, and the other two dim. Each bar that goes out is charge that has gone.</p>
         <p>The construction follows the golden ratio on a 64-unit grid. Every radius is the previous one divided by φ.</p>
       </div>
 
@@ -138,7 +137,7 @@
         <div class="plate construction">
           <svg class="drawing" id="construction" viewBox="-19 -3 88 74" role="img" aria-labelledby="c-title c-desc">
             <title id="c-title">Construction of the Bar Arc symbol</title>
-            <desc id="c-desc">A 64-unit grid with its centre at 32,32. Five concentric circles with radii 24, 14.83, 9.17, 5.67 and 3.50, each the previous divided by phi. The ring runs from the first circle to the second, so its stroke, 9.17, equals the third radius. An opening of 52.5 degrees, 360 divided by phi to the fourth, is centred at 45 degrees, top right. Four bars of 70.1 degrees with 9 degree gaps; the first bar, clockwise from the opening, is the energy bar.</desc>
+            <desc id="c-desc">A 64-unit grid with its centre at 32,32. Five concentric circles with radii 24, 14.83, 9.17, 5.67 and 3.50, each the previous divided by phi. The ring runs from the first circle to the second, so its stroke, 9.17, equals the third radius. An opening of 52.5 degrees, 360 divided by phi to the fourth, is centred at 45 degrees, top right. Three bars, 5.67 apart with parallel sides, the fourth radius; the first bar, clockwise from the opening, is the energy bar.</desc>
             <g aria-hidden="true">
               <g class="g-fine">
                 <path d="M4 0V64M8 0V64M12 0V64M20 0V64M24 0V64M28 0V64M36 0V64M40 0V64M44 0V64M52 0V64M56 0V64M60 0V64M0 4H64M0 8H64M0 12H64M0 20H64M0 24H64M0 28H64M0 36H64M0 40H64M0 44H64M0 52H64M0 56H64M0 60H64"/>
@@ -148,10 +147,9 @@
               <path class="axis" d="M32 -2V66M-2 32H66"/>
               <path class="dim" d="M31 32H33M32 31V33"/>
               <g class="ring">
-                <path class="seg energy" d="M54.726 24.285 A24 24 0 0 1 46.981 50.750 L41.259 43.588 A14.833 14.833 0 0 0 46.046 27.232 Z"/>
-                <path class="seg" d="M43.864 52.863 A24 24 0 0 1 16.413 50.250 L22.367 43.279 A14.833 14.833 0 0 0 39.332 44.894 Z"/>
-                <path class="seg" d="M13.750 47.587 A24 24 0 0 1 11.137 20.136 L19.106 24.668 A14.833 14.833 0 0 0 20.721 41.633 Z"/>
-                <path class="seg" d="M13.250 17.019 A24 24 0 0 1 39.715 9.274 L36.768 17.954 A14.833 14.833 0 0 0 20.412 22.741 Z"/>
+                <path class="seg energy" d="M54.728 24.290 A24 24 0 0 1 37.409 55.383 L36.400 46.165 A14.833 14.833 0 0 0 46.047 27.235 Z"/>
+                <path class="seg" d="M31.777 55.999 A24 24 0 0 1 8.001 32.223 L17.218 33.232 A14.833 14.833 0 0 0 30.768 46.782 Z"/>
+                <path class="seg" d="M8.617 26.591 A24 24 0 0 1 39.710 9.272 L36.765 17.953 A14.833 14.833 0 0 0 17.835 27.600 Z"/>
               </g>
               <g class="circles">
                 <circle class="circ" cx="32" cy="32" r="24"/>
@@ -159,6 +157,8 @@
                 <circle class="circ" cx="32" cy="32" r="9.167"/>
                 <circle class="circ" cx="32" cy="32" r="5.666"/>
                 <circle class="circ" cx="32" cy="32" r="3.502"/>
+                <circle class="circ" cx="34.112" cy="51.301" r="2.833"/>
+                <circle class="circ" cx="12.699" cy="29.888" r="2.833"/>
               </g>
               <g class="annot">
                 <!-- opening -->
@@ -205,31 +205,31 @@
               <div><dt>Stroke</dt><dd>9.17 = r₃</dd></div>
               <div><dt>Opening</dt><dd>360° / φ⁴ = 52.5°</dd></div>
               <div><dt>Opening centred at</dt><dd>45°, top right</dd></div>
-              <div><dt>Bars</dt><dd>4 × 70.1°, 9° apart</dd></div>
-              <div><dt>At risk</dt><dd>bar 1 orange, 2–4 at 30%</dd></div>
+              <div><dt>Bars</dt><dd>3, spaced 5.67 = r₄</dd></div>
+              <div><dt>At risk</dt><dd>bar 1 orange, 2–3 at 30%</dd></div>
             </dl>
-            <p class="legend-note">Switch to "At risk": the shape changes, not only the colour. Three bars dim, so the state reads even without colour vision.</p>
+            <p class="legend-note">Switch to "At risk": the shape changes, not only the colour. Two bars dim, so the state reads even without colour vision.</p>
           </div>
         </div>
       </div>
 
-      <h3 class="sub-head">At 16 pixels, the grid wins</h3>
+      <h3 class="sub-head">The same drawing at 16 pixels</h3>
       <div class="prose">
-        <p>On a 16 px tray icon the golden-ratio radii land between pixels and turn to mush. The small sizes are drawn separately. At 16 px the ring has a radius of 5.75 with a 2.5 px stroke, and the gaps between bars widen to 22° so they survive. The 52.5° opening is kept. 20, 24 and 32 px each get their own radius, stroke and spacing.</p>
+        <p>The tray icon is the logo, not a cousin of it. It sits on a dark rounded box that carries its own contrast, so one drawing works on any taskbar. Each size is drawn eight times larger and averaged down, which keeps the edges even on every side.</p>
       </div>
       <div class="plate-full">
         <div class="plate pixels">
           <figure>
             <div class="pix">
               <img src="media/icon_16_normal_dark.png" width="16" height="16" alt="The 16 pixel tray icon, normal state, enlarged 16 times on its pixel grid.">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ghost" cx="8" cy="8" r="7"/><circle class="ghost" cx="8" cy="8" r="4.5"/></svg>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ghost" cx="8" cy="8" r="8"/><circle class="ghost" cx="8" cy="8" r="4.944"/></svg>
             </div>
             <figcaption class="pix-cap">Normal, 16 × 16 px</figcaption>
           </figure>
           <figure>
             <div class="pix">
-              <img src="media/icon_16_risk_dark.png" width="16" height="16" alt="The 16 pixel tray icon at risk, enlarged: one orange bar, three dimmed bars.">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ghost" cx="8" cy="8" r="7"/><circle class="ghost" cx="8" cy="8" r="4.5"/></svg>
+              <img src="media/icon_16_risk_dark.png" width="16" height="16" alt="The 16 pixel tray icon at risk, enlarged: one orange bar, two dimmed bars.">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="ghost" cx="8" cy="8" r="8"/><circle class="ghost" cx="8" cy="8" r="4.944"/></svg>
             </div>
             <figcaption class="pix-cap">At risk, 16 × 16 px</figcaption>
           </figure>
@@ -295,20 +295,20 @@
         <p>Each state was reviewed at 100 to 200% scale. Long names end in an ellipsis. Drawn icons sit on a tile the size of a photo, so rows line up whether a device has a picture or not. Times appear only once learned.</p>
       </div>
       <div class="states">
-        <figure><img src="media/1_normal_dark_100.png" width="320" height="212" loading="lazy" alt="Popup, normal: mouse 62%, about 14 hours left; headset 41%, about 14 hours left."><figcaption><b>Normal.</b> Neutral bars, no colour.</figcaption></figure>
-        <figure><img src="media/2_low_dark_100.png" width="320" height="212" loading="lazy" alt="Popup, low: mouse at 9% in orange with about 40 minutes left."><figcaption><b>Low.</b> The row, its bar and the tray icon turn orange.</figcaption></figure>
-        <figure><img src="media/3_lowcharging_dark_100.png" width="320" height="212" loading="lazy" alt="Popup: mouse at 9% charging in cyan, full in about 1 hour 10; headset at 12% in orange with about 40 minutes left."><figcaption><b>Low, charging.</b> Charging wins over risk: cyan, with time until full.</figcaption></figure>
-        <figure><img src="media/4_full_dark_100.png" width="320" height="212" loading="lazy" alt="Popup: mouse fully charged at 100% in cyan; headset at 77% showing learning… instead of a time."><figcaption><b>Full, and learning.</b> No time is shown until the drain is learned.</figcaption></figure>
-        <figure><img src="media/5_one_dark_100.png" width="320" height="140" loading="lazy" alt="Popup with a single device."><figcaption><b>One device.</b> The popup shrinks to fit.</figcaption></figure>
-        <figure><img src="media/6_many_dark_100.png" width="320" height="356" loading="lazy" alt="Popup with four devices, one long name ending in an ellipsis."><figcaption><b>Many.</b> Four devices, one long name cut with an ellipsis.</figcaption></figure>
-        <figure><img src="media/7_empty_dark_100.png" width="320" height="128" loading="lazy" alt="Popup with no devices connected: one quiet line."><figcaption><b>None connected.</b> One quiet line.</figcaption></figure>
+        <figure><img src="media/1_normal_dark_100.png" width="334" height="217" loading="lazy" alt="Popup, normal: mouse 62%, about 14 hours left; headset 41%, about 14 hours left."><figcaption><b>Normal.</b> Neutral bars, no colour.</figcaption></figure>
+        <figure><img src="media/2_low_dark_100.png" width="334" height="217" loading="lazy" alt="Popup, low: mouse at 9% in orange with about 40 minutes left."><figcaption><b>Low.</b> The row, its bar and the tray icon turn orange.</figcaption></figure>
+        <figure><img src="media/3_lowcharging_dark_100.png" width="334" height="217" loading="lazy" alt="Popup: mouse at 9% charging in cyan, full in about 1 hour 10; headset at 12% in orange with about 40 minutes left."><figcaption><b>Low, charging.</b> Charging wins over risk: cyan, with time until full.</figcaption></figure>
+        <figure><img src="media/4_full_dark_100.png" width="334" height="217" loading="lazy" alt="Popup: mouse fully charged at 100% in cyan; headset at 77% showing learning… instead of a time."><figcaption><b>Full, and learning.</b> No time is shown until the drain is learned.</figcaption></figure>
+        <figure><img src="media/5_one_dark_100.png" width="334" height="143" loading="lazy" alt="Popup with a single device."><figcaption><b>One device.</b> The popup shrinks to fit.</figcaption></figure>
+        <figure><img src="media/6_many_dark_100.png" width="334" height="365" loading="lazy" alt="Popup with four devices, one long name ending in an ellipsis."><figcaption><b>Many.</b> Four devices, one long name cut with an ellipsis.</figcaption></figure>
+        <figure><img src="media/7_empty_dark_100.png" width="334" height="132" loading="lazy" alt="Popup with no devices connected: one quiet line."><figcaption><b>None connected.</b> One quiet line.</figcaption></figure>
       </div>
 
       <h3 class="sub-head">Risk is a shape, not only a colour</h3>
       <div class="pair">
         <figure><img src="media/icon_32_normal_dark.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon, normal, enlarged 4 times."><figcaption>Normal</figcaption></figure>
         <figure><img src="media/icon_32_risk_dark.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon at risk, enlarged 4 times."><figcaption>At risk</figcaption></figure>
-        <p class="note">For colour-blind players, and for anyone glancing after an alt-tab, the icon loses three bars when a device is at risk. A device is at risk below its alert level (15% by default, 5 to 25% in Settings).</p>
+        <p class="note">For colour-blind players, and for anyone glancing after an alt-tab, the icon loses two bars when a device is at risk. A device is at risk below its alert level (15% by default, 5 to 25% in Settings).</p>
       </div>
     </div>
   </div>
@@ -321,19 +321,19 @@
           <p>The Windows theme can be light, so every state exists twice. The bright accents fail on white, so the light theme gets darker variants. The first light build also looked heavy: ClearType was blending text against black. It was fixed by drawing text against its real background colour.</p>
         </div>
         <div class="states">
-          <figure><img src="media/1_normal_light_100.png" width="320" height="212" loading="lazy" alt="Popup, light theme, normal."><figcaption><b>Normal</b></figcaption></figure>
-          <figure><img src="media/2_low_light_100.png" width="320" height="212" loading="lazy" alt="Popup, light theme, mouse at 9% in dark orange."><figcaption><b>Low</b></figcaption></figure>
-          <figure><img src="media/3_lowcharging_light_100.png" width="320" height="212" loading="lazy" alt="Popup, light theme, low while charging, in dark cyan."><figcaption><b>Low, charging</b></figcaption></figure>
-          <figure><img src="media/6_many_light_100.png" width="320" height="356" loading="lazy" alt="Popup, light theme, four devices."><figcaption><b>Many</b></figcaption></figure>
+          <figure><img src="media/1_normal_light_100.png" width="334" height="217" loading="lazy" alt="Popup, light theme, normal."><figcaption><b>Normal</b></figcaption></figure>
+          <figure><img src="media/2_low_light_100.png" width="334" height="217" loading="lazy" alt="Popup, light theme, mouse at 9% in dark orange."><figcaption><b>Low</b></figcaption></figure>
+          <figure><img src="media/3_lowcharging_light_100.png" width="334" height="217" loading="lazy" alt="Popup, light theme, low while charging, in dark cyan."><figcaption><b>Low, charging</b></figcaption></figure>
+          <figure><img src="media/6_many_light_100.png" width="334" height="365" loading="lazy" alt="Popup, light theme, four devices."><figcaption><b>Many</b></figcaption></figure>
         </div>
         <div class="light-accents">
-          <div><i style="background:#007C8C"></i><b>#007C8C</b><span>Energy on light, 4.4 : 1 on the light taskbar</span></div>
-          <div><i style="background:#C2360A"></i><b>#C2360A</b><span>Risk on light, 5.0 : 1 on the light taskbar</span></div>
+          <div><i style="background:#007C8C"></i><b>#007C8C</b><span>Energy on light, 4.4 : 1 on the light background</span></div>
+          <div><i style="background:#C2360A"></i><b>#C2360A</b><span>Risk on light, 5.0 : 1 on the light background</span></div>
         </div>
         <div class="pair">
           <figure><img src="media/icon_32_normal_light.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon for a light taskbar, normal, enlarged."><figcaption>Normal, light taskbar</figcaption></figure>
           <figure><img src="media/icon_32_risk_light.png" width="32" height="32" loading="lazy" alt="32 pixel tray icon for a light taskbar, at risk, enlarged."><figcaption>At risk, light taskbar</figcaption></figure>
-          <p class="note">The tray icon always follows the taskbar, even when the popup's theme is forced in Settings.</p>
+          <p class="note">The box keeps the tray icon the same on dark and light taskbars.</p>
         </div>
       </div>
     </div>
@@ -348,7 +348,7 @@
       </div>
       <div class="settings">
         <div class="scroller" tabindex="0" role="region" aria-label="Settings window, scrollable screenshot">
-          <img src="media/settings_en-US.png" width="583" height="2095" loading="lazy" alt="The Settings window in the dark theme. General: start with Windows, language, theme, time estimates, keyboard shortcut. Alerts: low battery level, charge reminder, fully charged notice. Devices: for each device, name, picture, own alert level and visibility. About and Reset.">
+          <img src="media/settings_en-US.png" width="604" height="2308" loading="lazy" alt="The Settings window in the dark theme. General: start with Windows, language, theme, time estimates, keyboard shortcut. Alerts: low battery level, charge reminder, fully charged notice. Devices: for each device, name, picture, own alert level and visibility. About and Reset.">
         </div>
         <ul class="decisions">
           <li><b>One Windows 11 style page</b>Changes apply at once, no Save button. It exists only while open, to keep the app at a few megabytes.</li>
@@ -382,7 +382,7 @@
         <p>Rust or C++ would have used 1 to 2 MB of RAM, but meant a full rewrite for a difference nobody would feel. Electron, Tauri or WebView2 would have used 30 to 150 MB, against the product's own promise.</p>
       </div>
       <div class="facts">
-        <div><span class="v">160 KB</span><span class="k">The whole app, a single exe</span></div>
+        <div><span class="v">&lt; 400 KB</span><span class="k">The whole app, a single exe</span></div>
         <div><span class="v">0</span><span class="k">Polling loops. It waits for Windows to report device changes and for devices to report their battery.</span></div>
         <div><span class="v">3</span><span class="k">Brand readers so far (Logitech, AULA, MCHOSE), each chosen by USB vendor and product ID</span></div>
       </div>
@@ -477,17 +477,17 @@
         <p>That run caught Japanese, Korean and Chinese falling back to a taller font that touched the level bar. Each now uses its own Windows UI font, with the brand and the percentages kept in Segoe. The translations were machine-assisted and still need native speakers before launch.</p>
       </div>
       <figure class="langs" tabindex="0" role="region" aria-label="All 15 languages, scrollable">
-        <img src="media/all-languages.png" width="1660" height="1168" loading="lazy" alt="The popup rendered in all 15 languages side by side: de, en-GB, en-US, es, fr, it, ja, ko, pl, pt-BR, pt-PT, ru, tr, zh-Hans and zh-Hant.">
+        <img src="media/all-languages.png" width="1730" height="781" loading="lazy" alt="The popup rendered in all 15 languages side by side: de, en-GB, en-US, es, fr, it, ja, ko, pl, pt-BR, pt-PT, ru, tr, zh-Hans and zh-Hant.">
       </figure>
       <div class="cjk">
-        <figure><img src="media/lang_ja_200.png" width="640" height="712" loading="lazy" alt="Popup in Japanese at 200% scale."><figcaption>Japanese</figcaption></figure>
-        <figure><img src="media/lang_ko_200.png" width="640" height="712" loading="lazy" alt="Popup in Korean at 200% scale."><figcaption>Korean</figcaption></figure>
-        <figure><img src="media/lang_zh-Hans_200.png" width="640" height="712" loading="lazy" alt="Popup in Simplified Chinese at 200% scale."><figcaption>Simplified Chinese</figcaption></figure>
+        <figure><img src="media/lang_ja_200.png" width="668" height="730" loading="lazy" alt="Popup in Japanese at 200% scale."><figcaption>Japanese</figcaption></figure>
+        <figure><img src="media/lang_ko_200.png" width="668" height="730" loading="lazy" alt="Popup in Korean at 200% scale."><figcaption>Korean</figcaption></figure>
+        <figure><img src="media/lang_zh-Hans_200.png" width="668" height="730" loading="lazy" alt="Popup in Simplified Chinese at 200% scale."><figcaption>Simplified Chinese</figcaption></figure>
       </div>
       <div class="cjk">
-        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in Japanese, scrollable"><img src="media/settings_ja.png" width="583" height="2095" loading="lazy" alt="The Settings window in Japanese."></div><figcaption>Settings, Japanese</figcaption></figure>
-        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in Korean, scrollable"><img src="media/settings_ko.png" width="583" height="2095" loading="lazy" alt="The Settings window in Korean."></div><figcaption>Settings, Korean</figcaption></figure>
-        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in German, scrollable"><img src="media/settings_de.png" width="583" height="2207" loading="lazy" alt="The Settings window in German."></div><figcaption>Settings, German</figcaption></figure>
+        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in Japanese, scrollable"><img src="media/settings_ja.png" width="604" height="2305" loading="lazy" alt="The Settings window in Japanese."></div><figcaption>Settings, Japanese</figcaption></figure>
+        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in Korean, scrollable"><img src="media/settings_ko.png" width="604" height="2316" loading="lazy" alt="The Settings window in Korean."></div><figcaption>Settings, Korean</figcaption></figure>
+        <figure><div class="scroller small" tabindex="0" role="region" aria-label="Settings in German, scrollable"><img src="media/settings_de.png" width="604" height="2415" loading="lazy" alt="The Settings window in German."></div><figcaption>Settings, German</figcaption></figure>
       </div>
     </div>
   </div>
@@ -505,7 +505,7 @@
         <li>Brainstorm</li><li>Written design</li><li>Plan, 7 tasks</li><li>Test-first, one commit each</li><li>Two independent reviews</li>
       </ol>
       <div class="prose" style="margin-top: var(--s4)">
-        <p><b>49 unit tests</b> run from a second exe built from the same sources, with no test framework: HID++ framing, the risk rule, popup rows, icon rendering, language files. A separate interaction run drives the real windows: open from the icon, a second click closes, Esc closes, clicking elsewhere closes, unplugging a device with the popup open shrinks it and keeps it on the taskbar, risk and charging icon states, the tooltip and the menu. The shortcut was tested with a real keypress.</p>
+        <p><b>More than 140 unit tests</b> run from a second exe built from the same sources, with no test framework: HID++ framing, the risk rule, popup rows, icon rendering, language files. A separate interaction run drives the real windows: open from the icon, a second click closes, Esc closes, clicking elsewhere closes, unplugging a device with the popup open shrinks it and keeps it on the taskbar, risk and charging icon states, the tooltip and the menu. The shortcut was tested with a real keypress.</p>
         <p>Before release, two fresh reviewers read the whole branch, one for code and one for security and anti-cheat. Verdict: safe with anti-cheats. They found six real problems, and each was fixed test-first.</p>
       </div>
       <ol class="findings">
@@ -530,7 +530,7 @@
     <div class="grid">
       <div class="prose">
         <p class="lede">Free, MIT-licensed, and small enough to read. No account, no installer, no network. Settings stay in the user's registry, history and pictures in their local app data.</p>
-        <p>Brands are added one protocol at a time. Razer, SteelSeries and Corsair are planned, and anyone can add a device or a translation.</p>
+        <p>Brands are added one protocol at a time. Three devices are tested on real hardware and the rest are in beta, and anyone can add a device or a translation.</p>
       </div>
       <div class="close-links">
         <a class="btn primary" href="../site/index.html">See the product page</a>

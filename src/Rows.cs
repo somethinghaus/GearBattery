@@ -36,7 +36,7 @@ namespace GearBattery
 
         public static bool IsAtRisk(Device d)
         {
-            return Prefs.Visible(d) && !d.Unsupported && !d.Charging && !d.Full && d.Level < ThresholdFor(d);
+            return Prefs.Visible(d) && !d.Unsupported && !d.LevelUnknown && !d.Charging && !d.Full && d.Level < ThresholdFor(d);
         }
 
         public static int ThresholdFor(Device d)
@@ -58,11 +58,19 @@ namespace GearBattery
         public DeviceKind Kind;
         public int Level;
         public Accent Accent;
-        public bool Unsupported;
+        public bool Unsupported, Opens;   // Opens: a click shows its history
+        // while the popup moves: level on screen (-1 = Level), pointer over it, pressed (0 to 1), chosen with the keyboard
+        public double Shown = -1, Hot, Press;
+        public bool Focus;
     }
 
     static class Rows
     {
+        // what a screen reader says
+        public static string Spoken(Row r)
+        {
+            return r.Model + (r.Level < 0 ? "" : ", " + r.Level + "%") + (string.IsNullOrEmpty(r.Detail) ? "" : ", " + r.Detail);
+        }
 
         public static List<Row> Build(IEnumerable<Device> ds, Func<Device, string> estimate)
         {
@@ -73,11 +81,11 @@ namespace GearBattery
                 string e;
                 if (d.Unsupported) e = Strings.Unsupported;
                 else if (d.Full) e = Strings.FullyCharged;
-                else if (!Prefs.ShowTimes) e = d.Charging ? Strings.Charging : "";
+                else if (!Prefs.ShowTimes || (d.LevelUnknown && d.Charging)) e = d.Charging ? Strings.Charging : "";
                 else e = estimate(d) ?? Strings.Learning;
                 rows.Add(new Row
                 {
-                    Key = d.Key, Name = d.Name, Model = Prefs.DisplayName(d), Kind = d.Kind, Level = d.Unsupported ? -1 : d.Level, Detail = e, Unsupported = d.Unsupported,
+                    Key = d.Key, Name = d.Name, Model = Prefs.DisplayName(d), Kind = d.Kind, Level = d.Unsupported || d.LevelUnknown ? -1 : d.Level, Detail = e, Unsupported = d.Unsupported, Opens = !d.Unsupported,
                     Accent = d.Charging ? Accent.Charging : Risk.IsAtRisk(d) ? Accent.Risk : Accent.Normal
                 });
             }

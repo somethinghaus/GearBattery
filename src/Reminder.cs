@@ -10,7 +10,8 @@ namespace GearBattery
         public static bool Enabled = true;   // "Remind me to charge" in the menu
         const string Key = @"Software\GearBattery", Value = "RemindCharge";
         const int Rearm = 5;                  // only notifies again after charging or rising 5 points above the threshold
-        static readonly Dictionary<string, bool> reminded = new Dictionary<string, bool>();
+        static readonly Dictionary<string, int> reminded = new Dictionary<string, int>();   // the lowest step already told
+        const int None = int.MaxValue;
         static readonly Dictionary<string, bool> toldFull = new Dictionary<string, bool>();
 
         public static void Load()
@@ -35,7 +36,7 @@ namespace GearBattery
 
         internal static void ResetForTest() { reminded.Clear(); toldFull.Clear(); }
 
-        static bool IsFull(Device d) { return Prefs.Visible(d) && (d.Full || (d.Charging && d.Level >= 100)); }
+        static bool IsFull(Device d) { return Prefs.Visible(d) && (d.Full || (d.Charging && !d.LevelUnknown && d.Level >= 100)); }
 
         // fully charged at 100% with the cable plugged in: say so once per charge (to unplug the cable)
         public static List<Device> FullDue(IEnumerable<Device> devices, bool gaming)
@@ -53,6 +54,15 @@ namespace GearBattery
             return due;
         }
 
+        // the alert itself, then 10% and 5% on the way down
+        static int Step(Device d)
+        {
+            int alert = Risk.ThresholdFor(d);
+            return d.Level <= 5 && alert > 5 ? 5 : d.Level <= 10 && alert > 10 ? 10 : alert;
+        }
+
+        static int Told(Device d) { int s; return reminded.TryGetValue(d.Key, out s) ? s : None; }
+
         // the devices to remind about now (and marks them); with a game in the foreground it returns none
         public static List<Device> Due(IEnumerable<Device> devices, bool gaming)
         {
@@ -60,15 +70,13 @@ namespace GearBattery
             foreach (var d in devices)
             {
                 if (!d.Connected) continue;
-                bool done;
-                reminded.TryGetValue(d.Key, out done);
                 if (!Risk.IsAtRisk(d))
                 {
-                    if (done && (d.Charging || d.Full || d.Level >= Risk.ThresholdFor(d) + Rearm)) reminded[d.Key] = false;
+                    if (d.Charging || d.Full || d.Level >= Risk.ThresholdFor(d) + Rearm) reminded.Remove(d.Key);
                     continue;
                 }
-                if (done || !Enabled || gaming) continue;
-                reminded[d.Key] = true;
+                if (Step(d) >= Told(d) || !Enabled || gaming) continue;
+                reminded[d.Key] = Step(d);
                 due.Add(d);
             }
             return due;
@@ -80,8 +88,7 @@ namespace GearBattery
             foreach (var d in devices)
             {
                 bool done;
-                reminded.TryGetValue(d.Key, out done);
-                if (Enabled && !done && Risk.IsAtRisk(d)) return true;
+                if (Enabled && Risk.IsAtRisk(d) && Step(d) < Told(d)) return true;
                 toldFull.TryGetValue(d.Key, out done);
                 if (Prefs.NotifyFull && !done && IsFull(d)) return true;
             }

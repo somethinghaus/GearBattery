@@ -9,3 +9,6 @@
 .taste-skill/
 site/shots/
 portfolio/shots/
+!site/share.jpg
+!site/img/**/*.png
+!portfolio/media/*.png

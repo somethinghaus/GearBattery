@@ -9,4 +9,4 @@ set DEF=
 if /i "%~1"=="dev" set DEF=/define:DEVTOOLS
 for %%f in (lang\*.txt) do set RES=!RES! /resource:%%f,lang.%%~nf.txt
 "%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /platform:anycpu ^
-  /out:GearBattery.exe /main:GearBattery.App /r:System.Windows.Forms.dll /r:System.Drawing.dll !DEF! !RES! src\*.cs
+  /out:GearBattery.exe /win32icon:res\gearbattery.ico /main:GearBattery.App /r:System.Windows.Forms.dll /r:System.Drawing.dll !DEF! !RES! src\*.cs

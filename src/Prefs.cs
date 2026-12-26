@@ -19,6 +19,8 @@ namespace GearBattery
         const string Key = @"Software\GearBattery", DevKey = @"Software\GearBattery\Devices";
         public static ThemeMode Theme = ThemeMode.System;
         public static bool ShowTimes = true, NotifyFull = true;
+        public static bool AirPods;          // listen for AirPods and Beats; off by default
+        public static int Animations = -1;   // -1 = as in Windows, 0 = off, 1 = on
         public static string Language = "";   // "" = the Windows language
         public static System.Windows.Forms.Keys Hotkey = System.Windows.Forms.Keys.None;   // hotkey; off by default
         static readonly Dictionary<string, DevicePrefs> devices = new Dictionary<string, DevicePrefs>();
@@ -26,8 +28,15 @@ namespace GearBattery
         public static DevicePrefs Device(string key)
         {
             DevicePrefs p;
-            if (!devices.TryGetValue(key, out p)) devices[key] = p = new DevicePrefs();
+            lock (devices) if (!devices.TryGetValue(key, out p)) devices[key] = p = new DevicePrefs();
             return p;
+        }
+
+        // for the poller thread: looks without adding an entry
+        public static bool IsHidden(string key)
+        {
+            DevicePrefs p;
+            lock (devices) return devices.TryGetValue(key, out p) && p.Hidden;
         }
 
         public static string DisplayName(Device d)
@@ -38,7 +47,7 @@ namespace GearBattery
 
         public static bool Visible(Device d) { return d.Connected && !Device(d.Key).Hidden; }
 
-        internal static void ResetForTest() { devices.Clear(); Theme = ThemeMode.System; ShowTimes = true; NotifyFull = true; Language = ""; Hotkey = System.Windows.Forms.Keys.None; }
+        internal static void ResetForTest() { devices.Clear(); Theme = ThemeMode.System; ShowTimes = true; NotifyFull = true; AirPods = false; Animations = -1; Language = ""; Hotkey = System.Windows.Forms.Keys.None; }
 
         static int ReadInt(RegistryKey k, string name, int def)
         {
@@ -56,6 +65,9 @@ namespace GearBattery
                     Theme = t >= 0 && t <= 2 ? (ThemeMode)t : ThemeMode.System;
                     ShowTimes = ReadInt(k, "ShowTimes", 1) != 0;
                     NotifyFull = ReadInt(k, "NotifyFull", 1) != 0;
+                    AirPods = ReadInt(k, "AirPods", 0) != 0;
+                    int an = ReadInt(k, "Animations", -1);
+                    Animations = an >= -1 && an <= 1 ? an : -1;
                     object lang = k == null ? null : k.GetValue("Language");
                     Language = lang is string && Lang.Codes().Contains((string)lang) ? (string)lang : "";
                     var hk = (System.Windows.Forms.Keys)ReadInt(k, "Hotkey", 0);
@@ -86,6 +98,8 @@ namespace GearBattery
                     k.SetValue("Theme", (int)Theme, RegistryValueKind.DWord);
                     k.SetValue("ShowTimes", ShowTimes ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("NotifyFull", NotifyFull ? 1 : 0, RegistryValueKind.DWord);
+                    k.SetValue("AirPods", AirPods ? 1 : 0, RegistryValueKind.DWord);
+                    k.SetValue("Animations", Animations, RegistryValueKind.DWord);
                     k.SetValue("Language", Language ?? "", RegistryValueKind.String);
                     k.SetValue("Hotkey", (int)Hotkey, RegistryValueKind.DWord);
                 }

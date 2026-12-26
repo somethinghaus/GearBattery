@@ -102,7 +102,7 @@ p { margin: 0 0 1em; text-wrap: pretty; }
 .meta dd { margin: 0; color: var(--ink); }
 
 .desk { width: 360px; }
-.desk .popup { width: 320px; margin: 0 0 12px auto; border-radius: 8px; box-shadow: 0 18px 48px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4); outline: 1px solid #2c2c31; }
+.desk .popup { width: 334px; margin: 0 0 12px auto; border-radius: 8px; box-shadow: 0 18px 48px -12px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4); outline: 1px solid #2c2c31; }
 .taskbar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; height: 48px; background: #1c1c1c; border-top: 1px solid #2b2b2b; padding: 0 10px 0 16px; margin-right: -12px; border-radius: 0 0 0 6px; }
 .tray-slot { display: grid; place-items: center; width: 32px; height: 40px; border-radius: 4px; background: #2d2d2d; }
 .tray-slot img { width: 16px; height: 16px; image-rendering: auto; }
@@ -243,9 +243,9 @@ figure { margin: 0; }
 .wordmark p { color: var(--ink-2); font-size: 15px; max-width: 34ch; margin: 0; }
 
 /* states */
-.states { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--s5) var(--s3); margin-top: var(--s5); }
-.states figure img { width: 320px; border-radius: 8px; }
-.states figcaption { font-size: 14px; color: var(--ink-2); margin-top: 10px; max-width: 320px; }
+.states { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(334px, 1fr)); gap: var(--s5) var(--s3); margin-top: var(--s5); }
+.states figure img { width: 334px; border-radius: 8px; }
+.states figcaption { font-size: 14px; color: var(--ink-2); margin-top: 10px; max-width: 334px; }
 .states figcaption b { color: var(--ink); font-weight: 500; }
 
 .pair { grid-column: 3 / -1; display: flex; gap: var(--s5); align-items: flex-end; margin-top: var(--s4); flex-wrap: wrap; }
@@ -270,9 +270,9 @@ figure { margin: 0; }
 .light-accents span { font-size: 14px; color: var(--l-ink-2); }
 
 /* settings plate */
-.settings { grid-column: 3 / -1; display: grid; grid-template-columns: 583px minmax(0, 1fr); gap: var(--s5); margin-top: var(--s5); align-items: start; }
+.settings { grid-column: 3 / -1; display: grid; grid-template-columns: 604px minmax(0, 1fr); gap: var(--s5); margin-top: var(--s5); align-items: start; }
 .scroller { height: 640px; overflow-y: auto; border-radius: 8px; outline: 1px solid #2c2c31; background: #202020; scrollbar-color: #4a4a50 #202020; }
-.scroller img { width: 583px; }
+.scroller img { width: 604px; }
 .decisions { list-style: none; margin: 0; padding: 0; }
 .decisions li { border-top: 1px solid var(--rule); padding: 14px 0; font-size: 16px; color: var(--ink-2); }
 .decisions li b { display: block; color: var(--ink); font-weight: 500; font-size: 17px; margin-bottom: 2px; }
@@ -284,8 +284,8 @@ figure { margin: 0; }
 .glyphs h4 { font-size: 22px; margin-bottom: 8px; }
 .glyphs p { color: var(--ink-2); font-size: 16px; margin: 0; }
 .glyphs .verdict { color: var(--risk); font-family: var(--mono); font-size: 13px; display: block; margin-bottom: 8px; }
-.scroller.small { width: 320px; height: 420px; }
-.scroller.small img { width: 320px; }
+.scroller.small { width: 334px; height: 420px; }
+.scroller.small img { width: 334px; }
 .glyphs .verdict.ok { color: var(--cyan); }
 .glyphs .tiles { display: flex; gap: 10px; margin-top: var(--s2); }
 .glyphs .tiles img { width: 40px; height: 40px; }
@@ -319,7 +319,7 @@ figure { margin: 0; }
 .langs { grid-column: 1 / -1; margin-top: var(--s5); overflow-x: auto; border-radius: 12px; background: #202020; }
 .langs img { width: 100%; }
 .cjk { grid-column: 1 / -1; display: flex; gap: var(--s3); margin-top: var(--s5); flex-wrap: wrap; }
-.cjk img { width: 320px; border-radius: 8px; }
+.cjk img { width: 334px; border-radius: 8px; }
 .cjk figcaption { font-size: 14px; color: var(--ink-2); margin-top: 10px; }
 .codes { font-family: var(--mono); font-size: 14px; color: var(--ink-2); word-spacing: 0.4em; }
 
@@ -385,10 +385,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   .drawing text.big { font-size: 4px; }
   .brand .sub { display: none; }
   .desk { width: 100%; max-width: 350px; }
-  .desk .popup { width: 100%; max-width: 320px; }
+  .desk .popup { width: 100%; max-width: 334px; }
   .taskbar { margin-right: 0; }
   .states { grid-template-columns: 1fr; }
-  .states figure img, .cjk img { width: 100%; max-width: 320px; }
+  .states figure img, .cjk img { width: 100%; max-width: 334px; }
   .scroller { height: 520px; }
   .scroller img { width: 100%; }
   .langs img { width: 1000px; max-width: none; }

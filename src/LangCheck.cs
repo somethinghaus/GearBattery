@@ -64,6 +64,13 @@ namespace GearBattery
                 string menuW = Strings.Open + Strings.SettingsMenu + Strings.Quit;
                 if (menuW.Contains("\n")) { fails++; log.Add("FAIL " + code + " line break in the menu"); }
 
+                // the history view: the three ranges in their buttons, the title before the settings button
+                using (var f = Fonts.Get(12, true))
+                    foreach (var t in new[] { Strings.Hours24, Strings.Days7, Strings.Days30 })
+                        if (TextRenderer.MeasureText(t, f, Size.Empty, TextFormatFlags.NoPadding).Width > 54) { fails++; log.Add("FAIL " + code + " range too long: \"" + t + "\""); }
+                using (var f = Fonts.Get(16, true))
+                    if (TextRenderer.MeasureText(Strings.History, f, Size.Empty, TextFormatFlags.NoPadding).Width > 200) { fails++; log.Add("FAIL " + code + " history title too long"); }
+
                 Directory.CreateDirectory(Path.Combine(dir, code));
                 Preview.Popups(Path.Combine(dir, code));
                 log.Add((fails == before ? "PASS " : "FAIL ") + code + " " + Strings.LanguageName);

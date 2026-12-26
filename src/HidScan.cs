@@ -226,6 +226,55 @@ namespace GearBattery
             finally { Native.SetupDiDestroyDeviceInfoList(set); }
         }
 
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool SetupDiGetDeviceInstanceIdW(IntPtr set, ref SP_DEVINFO_DATA data, StringBuilder id, int size, out int req);
+
+        // paired AirPods and Beats: one "DEV_<address>" node (name, connected) and service nodes with the model in their ID.
+        // The address only joins the nodes of one device here; it is not kept
+        public static List<AppleNode> Apple()
+        {
+            var by = new Dictionary<string, AppleNode>();
+            IntPtr set = SetupDiGetClassDevsW(IntPtr.Zero, "BTHENUM", IntPtr.Zero, DIGCF_ALLCLASSES | Native.DIGCF_PRESENT);
+            if (set == new IntPtr(-1)) return new List<AppleNode>();
+            try
+            {
+                var buf = new byte[512];
+                for (int i = 0; i < 2048; i++)
+                {
+                    var d = new SP_DEVINFO_DATA(); d.cbSize = Marshal.SizeOf(d);
+                    if (!SetupDiEnumDeviceInfo(set, i, ref d)) break;
+                    var id = new StringBuilder(400); int req; uint type;
+                    if (!SetupDiGetDeviceInstanceIdW(set, ref d, id, id.Capacity, out req)) continue;
+                    string address; ushort model;
+                    if (!AppleId(id.ToString(), out address, out model)) continue;
+                    AppleNode n; if (!by.TryGetValue(address, out n)) by[address] = n = new AppleNode();
+                    if (model != 0) n.Model = model;
+                    else
+                    {
+                        n.Name = Text(set, ref d, ref FriendlyKey, buf) ?? Text(set, ref d, ref DescKey, buf);
+                        n.Connected = SetupDiGetDevicePropertyW(set, ref d, ref ConnectedKey, out type, buf, buf.Length, out req, 0) && type == 0x11 && req >= 1 && buf[0] != 0;
+                    }
+                    if (SetupDiGetDevicePropertyW(set, ref d, ref BatteryKey, out type, buf, buf.Length, out req, 0) && req >= 1) n.WindowsKnows = true;
+                }
+            }
+            finally { Native.SetupDiDestroyDeviceInfoList(set); }
+            var list = new List<AppleNode>();
+            foreach (var n in by.Values) if (n.Model != 0 && !string.IsNullOrEmpty(n.Name)) list.Add(n);
+            return list;
+        }
+
+        // model 0: the node of the device itself (any brand)
+        internal static bool AppleId(string id, out string address, out ushort model)
+        {
+            address = null; model = 0;
+            string u = id.ToUpperInvariant(); const string dev = "BTHENUM\\DEV_";
+            if (u.StartsWith(dev, StringComparison.Ordinal) && u.Length >= dev.Length + 12) { address = u.Substring(dev.Length, 12); return true; }
+            int v = u.IndexOf("_VID&0001004C_PID&", StringComparison.Ordinal), e = u.LastIndexOf('_');
+            if (v < 0 || v + 22 > u.Length || e < v + 22 + 12) return false;
+            address = u.Substring(e - 12, 12);
+            return ushort.TryParse(u.Substring(v + 18, 4), System.Globalization.NumberStyles.HexNumber, null, out model) && model != 0;
+        }
+
         static string Text(IntPtr set, ref SP_DEVINFO_DATA d, ref DEVPROPKEY key, byte[] buf)
         {
             uint type; int req;

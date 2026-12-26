@@ -14,11 +14,10 @@ namespace GearBattery
     {
         public Func<IEnumerable<Device>> Devices;
         public Func<bool> AutostartOn;
-        public Action ToggleAutostart, Changed, ThemeChanged;
+        public Action ToggleAutostart, Changed, ThemeChanged, AskDevices;
         public Action<Device> ChoosePicture;
         public Func<Keys, bool> SetHotkey;
         public Action<bool> PauseHotkey;
-        public Icon Icon;
     }
 
     class SettingsWindow : Form, IMessageFilter
@@ -26,12 +25,12 @@ namespace GearBattery
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
 
         public static SettingsWindow Current;
-        public const int W = 600;
+        const int Inside = 536;   // width of the cards
         readonly SettingsHost host;
         Theme th;
         float k = 1f;
         Panel body;
-        int y;
+        int y, firstDevice;
         internal readonly Dictionary<string, Control> Named = new Dictionary<string, Control>();   // for the UI tests
         internal readonly List<Tile> Tiles = new List<Tile>();
 
@@ -47,7 +46,6 @@ namespace GearBattery
         {
             this.host = host;
             Text = Strings.SettingsTitle;
-            Icon = host.Icon;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.Manual;
@@ -58,6 +56,23 @@ namespace GearBattery
             Build();
             Application.AddMessageFilter(this);
         }
+
+        // The window carries the icon of the app, drawn for the exact sizes in use: 16 in the title bar and 24 in the
+        // taskbar (at 100%). Windows would blur any other size.
+        readonly IntPtr[] icons = new IntPtr[2];
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            for (int i = 0; i < 2; i++)
+            {
+                var h = new IntPtr[1]; int px = Px(i == 0 ? 16 : 24), id;
+                if (PrivateExtractIconsW(Application.ExecutablePath, 0, px, px, h, out id, 1, 0) != 1 || h[0] == IntPtr.Zero) continue;
+                icons[i] = h[0]; SendMessageW(Handle, 0x80, new IntPtr(i), h[0]);   // WM_SETICON
+            }
+        }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint PrivateExtractIconsW(string file, int index, int w, int h, [Out] IntPtr[] icon, out int id, uint n, uint flags);
+        [DllImport("user32.dll")] static extern IntPtr SendMessageW(IntPtr h, int msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
 
         int Px(float dip) { return (int)Math.Round(dip * k); }
 
@@ -79,18 +94,27 @@ namespace GearBattery
             body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = th.Bg };
             Controls.Add(body);
             if (th.Dark) SetWindowTheme(body.Handle, "DarkMode_Explorer", null);   // dark scroll bars
-            y = Px(20);
+            y = Px(24);
 
             Title(Strings.SettingsTitle);
+
+            // every field on the right has the same width, so their edges line up down the page
+            var codes = Lang.Codes();
+            var langNames = new List<string> { Strings.LanguageSystem };
+            foreach (var c in codes) langNames.Add(Lang.NativeName(c));
+            var lang = new DropButton(th, k, langNames.ToArray(), Prefs.Language == "" ? 0 : codes.IndexOf(Prefs.Language) + 1);
+            var theme = new DropButton(th, k, new[] { Strings.ThemeSystem, Strings.ThemeDark, Strings.ThemeLight }, (int)Prefs.Theme);
+            var hk = new HotkeyBox(th, k, host);
+            var levels = new List<string>();
+            foreach (int p in Risk.Choices) levels.Add(string.Format(Strings.Below, p));
+            var low = new DropButton(th, k, levels.ToArray(), Array.IndexOf(Risk.Choices, Risk.Threshold));
+            field = Math.Max(Px(200), Math.Max(Math.Max(lang.Width, theme.Width), Math.Max(hk.Width, low.Width)));
+            lang.Width = theme.Width = hk.Width = low.Width = field;
 
             Section(Strings.General);
             var auto = new Toggle(th, k) { Checked = host.AutostartOn() };
             auto.CheckedChanged += delegate { host.ToggleAutostart(); };
             Tile(Strings.StartWithWindows, null, auto, "autostart");
-            var codes = Lang.Codes();
-            var langNames = new List<string> { Strings.LanguageSystem };
-            foreach (var c in codes) langNames.Add(Lang.NativeName(c));
-            var lang = new DropButton(th, k, langNames.ToArray(), Prefs.Language == "" ? 0 : codes.IndexOf(Prefs.Language) + 1);
             lang.Chosen += delegate (int i)
             {
                 Prefs.Language = i == 0 ? "" : codes[i - 1]; Prefs.Save();
@@ -99,19 +123,17 @@ namespace GearBattery
                 host.ThemeChanged(); Rebuild();
             };
             Tile(Strings.Language, null, lang, "language");
-            var theme = new DropButton(th, k, new[] { Strings.ThemeSystem, Strings.ThemeDark, Strings.ThemeLight }, (int)Prefs.Theme);
             theme.Chosen += delegate (int i) { Prefs.Theme = (ThemeMode)i; Prefs.Save(); host.ThemeChanged(); Rebuild(); };
             Tile(Strings.Theme, null, theme, "theme");
             var times = new Toggle(th, k) { Checked = Prefs.ShowTimes };
             times.CheckedChanged += delegate { Prefs.ShowTimes = times.Checked; Prefs.Save(); host.Changed(); };
             Tile(Strings.ShowTimes, Strings.ShowTimesSub, times, "times");
-            var hk = new HotkeyBox(th, k, host);
+            var move = new Toggle(th, k) { Checked = Motion.Allowed };   // as in Windows until it is touched
+            move.CheckedChanged += delegate { Prefs.Animations = move.Checked ? 1 : 0; Prefs.Save(); };
+            Tile(Strings.Animations, null, move, "animations");
             Tile(Strings.Shortcut, Strings.ShortcutSub, hk, "hotkey");
 
             Section(Strings.Alerts);
-            var levels = new List<string>();
-            foreach (int p in Risk.Choices) levels.Add(string.Format(Strings.Below, p));
-            var low = new DropButton(th, k, levels.ToArray(), Array.IndexOf(Risk.Choices, Risk.Threshold));
             low.Chosen += delegate (int i) { Risk.Save(Risk.Choices[i]); host.Changed(); Rebuild(); };
             Tile(Strings.LowBatteryAlert, Strings.LowBatterySub, low, "low");
             var remind = new Toggle(th, k) { Checked = Reminder.Enabled };
@@ -122,6 +144,11 @@ namespace GearBattery
             Tile(Strings.NotifyFull, Strings.NotifyFullSub, full, "full");
 
             Section(Strings.DevicesTitle);
+            var apple = new Toggle(th, k) { Checked = Prefs.AirPods };
+            apple.CheckedChanged += delegate { Prefs.AirPods = apple.Checked; Prefs.Save(); if (host.AskDevices != null) host.AskDevices(); };
+            Tile(Strings.AirPods, Strings.AirPodsSub, apple, "airpods");
+            y += Px(Pad - 3);
+            firstDevice = Tiles.Count;
             foreach (var d in host.Devices()) DeviceGroup(d);
 
             Section(Strings.About);
@@ -138,12 +165,12 @@ namespace GearBattery
                 Rebuild();
             };
             Tile(Strings.Reset, Strings.ResetSub, reset, "reset");
-            y += Px(24);
+            y += Px(Margin_);
             body.Controls.Add(new Panel { Bounds = new Rectangle(0, y, 1, 1), BackColor = th.Bg });   // bottom margin
 
             Rectangle wa = Screen.FromPoint(Cursor.Position).WorkingArea;
             int h = Math.Min(Px(760), wa.Height - Px(48));
-            ClientSize = new Size(Px(W), h);
+            ClientSize = new Size(Inner + 2 * Px(Margin_) + SystemInformation.VerticalScrollBarWidth, h);
             if (Location == Point.Empty || !wa.Contains(Bounds))
                 Location = new Point(wa.Left + (wa.Width - Width) / 2, wa.Top + (wa.Height - Height) / 2);
             ResumeLayout();
@@ -161,51 +188,53 @@ namespace GearBattery
 
         internal void ScrollTo(int y) { body.AutoScrollPosition = new Point(0, Math.Max(0, y)); }
 
-        int Inner { get { return Px(W) - Px(24) * 2 - SystemInformation.VerticalScrollBarWidth; } }
+        // the golden scale of the popup, one step up: 34 around the page (the scroll bar comes after it), 21 and 13 inside the cards
+        const int Margin_ = 34, Pad = 21, In = 13;
+        int field;   // width of the fields on the right
+        int Inner { get { return Px(Inside); } }
 
-        void Title(string s)
+void Title(string s)
         {
             var l = Text_(s, Fonts.Get(Px(28), true), th.Text, th.Bg);
-            l.Location = new Point(Px(24), y);
+            l.Location = new Point(Px(Margin_), y);
             body.Controls.Add(l);
-            y += l.Height + Px(16);
+            y += l.Height - Px(13);
         }
 
         void Section(string s)
         {
-            y += Px(12);
+            y += Px(34);
             var l = Text_(s, Fonts.Get(Px(14), true), th.Text, th.Bg);
-            l.Location = new Point(Px(24), y);
+            l.Location = new Point(Px(Margin_), y);
             body.Controls.Add(l);
-            y += l.Height + Px(8);
+            y += l.Height + Px(In - 3);
         }
 
         Label Text_(string s, Font f, Color c, Color back)
         {
-            return new Label { Text = s, Font = f, ForeColor = c, BackColor = back, AutoSize = true, UseMnemonic = false };
+            return new Words { Text = s, Font = f, ForeColor = c, BackColor = back, AutoSize = true, UseMnemonic = false };
         }
 
         // one row: text on the left (with optional explanation), control on the right
         Tile Tile(string title, string sub, Control right, string name)
         {
             // the text takes what is left of the right-hand control and wraps if needed (long languages)
-            int avail = Inner - Px(16) - (right == null ? Px(16) : right.Width + Px(32));
+            int avail = Inner - Px(Pad) - (right == null ? Px(Pad) : right.Width + Px(Pad + 16));
             var lt = Text_(title, Fonts.Get(Px(14), false), th.Text, th.Card);
             lt.MaximumSize = new Size(avail, 0);
             Label ls = null;
             if (sub != null) { ls = Text_(sub, Fonts.Get(Px(12), false), th.Text2, th.Card); ls.MaximumSize = new Size(avail, 0); }
-            int textH = lt.PreferredHeight + (ls == null ? 0 : ls.PreferredHeight);
             lt.Size = lt.PreferredSize; if (ls != null) ls.Size = ls.PreferredSize;
-            textH = lt.Height + (ls == null ? 0 : ls.Height);
-            int h = Math.Max(Px(sub == null ? 52 : 64), Math.Max(textH, right == null ? 0 : right.Height) + Px(24));
-            var t = new Tile(th, k) { Bounds = new Rectangle(Px(24), y, Inner, h) };
+            int textH = lt.Height + (ls == null ? 0 : ls.Height + Px(2));
+            int h = Math.Max(Px(sub == null ? 58 : 66), Math.Max(textH, right == null ? 0 : right.Height) + Px(2 * In));
+            var t = new Tile(th, k) { Bounds = new Rectangle(Px(Margin_), y, Inner, h) };
             t.Controls.Add(lt);
             if (ls != null) t.Controls.Add(ls);
-            lt.Location = new Point(Px(16), (t.Height - textH) / 2);
-            if (ls != null) ls.Location = new Point(Px(16), lt.Bottom);
+            lt.Location = new Point(Px(Pad), (t.Height - textH) / 2);
+            if (ls != null) ls.Location = new Point(Px(Pad), lt.Bottom + Px(2));
             if (right != null)
             {
-                right.Location = new Point(t.Width - Px(16) - right.Width, (t.Height - right.Height) / 2);
+                right.Location = new Point(t.Width - Px(Pad) - right.Width + (right is Toggle ? 1 : 0), (t.Height - right.Height) / 2);
                 t.Controls.Add(right);
                 if (name != null) Named[name] = right;
             }
@@ -218,25 +247,25 @@ namespace GearBattery
         void DeviceGroup(Device d)
         {
             var p = Prefs.Device(d.Key);
-            y += Px(4);
+            if (Tiles.Count > firstDevice) y += Px(Pad - 3);   // air between one device and the next
             // device header: photo or icon, name and status
-            var head = new Tile(th, k) { Bounds = new Rectangle(Px(24), y, Inner, Px(72)) };
-            var pic = new DevicePic(th, k, d) { Bounds = new Rectangle(Px(12), Px(12), Px(48), Px(48)) };
+            var head = new Tile(th, k) { Bounds = new Rectangle(Px(Margin_), y, Inner, Px(80)) };
+            var pic = new DevicePic(th, k, d) { Bounds = new Rectangle(Px(Pad), Px(16), Px(48), Px(48)) };
             head.Controls.Add(pic);
             var name = Text_(Prefs.DisplayName(d), Fonts.Get(Px(15), true), th.Text, th.Card);
-            name.AutoSize = false; name.AutoEllipsis = true; name.Size = new Size(Inner - Px(88), name.PreferredHeight);
-            string state = d.Unsupported ? Strings.Unsupported.Split('\u00b7')[0].Trim() : d.Connected ? string.Format(Strings.ConnectedAt, d.Level) : Strings.NotConnected;
+            name.AutoSize = false; name.AutoEllipsis = true; name.Size = new Size(Inner - Px(Pad + 48 + In + Pad), name.PreferredHeight);
+            string state = d.Unsupported ? Strings.Unsupported.Split('\u00b7')[0].Trim() : d.Connected ? (d.LevelUnknown ? string.Format(Strings.ConnectedAt, "\u2014").Replace("%", "").Trim() : string.Format(Strings.ConnectedAt, d.Level)) : Strings.NotConnected;
             if (Prefs.DisplayName(d) != d.Model) state = d.Model + " · " + state;
             var st = Text_(state, Fonts.Get(Px(12), false), th.Text2, th.Card);
-            st.AutoSize = false; st.AutoEllipsis = true; st.Size = new Size(Inner - Px(88), st.PreferredHeight);
+            st.AutoSize = false; st.AutoEllipsis = true; st.Size = new Size(Inner - Px(Pad + 48 + In + Pad), st.PreferredHeight);
             head.Controls.Add(name); head.Controls.Add(st);
-            name.Location = new Point(Px(72), (head.Height - name.Height - st.Height) / 2);
-            st.Location = new Point(Px(72), name.Bottom);
+            name.Location = new Point(Px(Pad + 48 + In), (head.Height - name.Height - st.Height) / 2);
+            st.Location = new Point(Px(Pad + 48 + In), name.Bottom);
             body.Controls.Add(head);
             y += head.Height + Px(3);
 
             // name
-            var box = new NameBox(th, k, p.Name, d.Model) { Width = Px(220) };
+            var box = new NameBox(th, k, p.Name, d.Model) { Width = field };
             box.Committed += delegate (string s)
             {
                 p.Name = s.Trim(); Prefs.Save(); host.Changed();
@@ -259,6 +288,7 @@ namespace GearBattery
             foreach (int v in Risk.Choices) opts.Add(string.Format(Strings.Below, v));
             int sel = p.Threshold == 0 ? 0 : Array.IndexOf(Risk.Choices, p.Threshold) + 1;
             var own = new DropButton(th, k, opts.ToArray(), Math.Max(0, sel));
+            own.Width = Math.Max(own.Width, field);
             own.Chosen += delegate (int i) { p.Threshold = i == 0 ? 0 : Risk.Choices[i - 1]; Prefs.Save(); host.Changed(); };
             Tile(Strings.LowBatteryAlert, Strings.OwnAlertSub, own, "own:" + d.Key);
 
@@ -291,11 +321,27 @@ namespace GearBattery
             Validate();   // save the name being typed
             Current = null;
             base.OnFormClosed(e);
-            BeginInvoke(new Action(delegate { Dispose(); DeviceImages.Release(); Native.TrimMemory(); }));
+            BeginInvoke(new Action(delegate { Dispose(); foreach (var h in icons) if (h != IntPtr.Zero) DestroyIcon(h); DeviceImages.Release(); Native.TrimMemory(); }));
         }
     }
 
     // ------------------------------------------------------------------ window parts
+    // a label without the hidden space that Windows adds around the text
+    class Words : Label
+    {
+        const TextFormatFlags How = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak;
+        public override Size GetPreferredSize(Size room)
+        {
+            int w = MaximumSize.Width > 0 ? MaximumSize.Width : int.MaxValue;
+            return TextRenderer.MeasureText(Text, Font, new Size(w, int.MaxValue), How);
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, BackColor,
+                AutoEllipsis ? How & ~TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis : How);
+        }
+    }
+
     class Tile : Panel
     {
         readonly Theme th; readonly float k;

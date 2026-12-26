@@ -43,8 +43,8 @@ Notes kept while building, so the portfolio case study, the README and the landi
 ## 5. Identity
 
 - **Name.** Many rounds: GPT suggestions (Vesper, Still, Aurel…), electricity history (Leyden, Mho), gamer puns (Gear HP, Battlevel), descriptive (Cordless was dropped after a check found an existing Android app with that name). Rule adopted: verify every name against existing apps before proposing it. Chosen: **GearBattery**, plain and explanatory.
-- **Symbol: "Bar Arc".** An open ring cut into four bars, like a battery gauge bent into a dial. The first bar, next to the opening, is the energy (cyan). At risk only that bar stays lit, in orange; the other three dim.
-- **Golden-ratio construction.** 64-unit grid, centre 32,32. Radii follow φ: 24 → 14.83 → 9.17 → 5.67 → 3.50. Ring from the 1st to the 2nd circle (stroke 9.17 = the 3rd circle); opening = 360°/φ⁴ = 52.5°, centred at 45°. At 16 px the pixel grid wins (radius 5.75, stroke 2.5) while keeping the 52.5° opening.
+- **Symbol: "Bar Arc".** An open ring cut into three bars, like a battery gauge bent into a dial. The first bar, next to the opening, is the energy (cyan). At risk only that bar stays lit, in orange; the other two dim.
+- **Golden-ratio construction.** 64-unit grid, centre 32,32. Radii follow φ: 24 → 14.83 → 9.17 → 5.67 → 3.50. Ring from the 1st to the 2nd circle (stroke 9.17 = the 3rd circle); opening = 360°/φ⁴ = 52.5°, centred at 45°. The bars are 5.67 apart (the 4th circle) with parallel sides. Every size is this one drawing.
 - **Explorations:** six symbol directions were drawn as full systems; two were dropped for resembling the radiation trefoil and the Windows Settings gear.
 - **Palette: Electric Cyan.** Energy/charging #00E5FF, risk #FF4A1C, ground #161618, text #F2F2F2. On light taskbars: cyan #007C8C and risk #C2360A for contrast. Three other palettes were explored and dropped.
 - **Wordmark:** "Gear" in ink + "Battery" in cyan, semibold.
@@ -53,7 +53,7 @@ Notes kept while building, so the portfolio case study, the README and the landi
 - **Choosing a picture is one menu away:** right-click › Device pictures › (device) › Choose picture…. Any PNG or JPG works: a white background is removed automatically (also the white areas enclosed by the device, like the inside of a headband, while small highlights stay), the device is cropped and centred and saved at 128 px. "Use default icon" goes back to the drawn icon.
 - **UI/UX pass over every state** (normal, low, low while charging, full, learning, one device, four with a long name, none; dark and light; 100–200 %): the light theme's text looked heavy because ClearType blended with black, fixed by drawing text against its background colour; long names now end in an ellipsis; drawn icons sit on a tile the size of the photos so rows align.
 - **Interaction tested on the real windows** (`--uitest`, 23 checks): open from the icon, second click closes, Esc closes, clicking elsewhere closes, unplugging with the popup open shrinks it and keeps it on the taskbar, risk/charging states of the icon, tooltip, alert threshold menu.
-- **Low-battery state, simulated** with `--demo --low`: the mouse row turns orange (9 %), and the tray icon dims three bars, leaving only the orange one lit.
+- **Low-battery state, simulated** with `--demo --low`: the mouse row turns orange (9 %), and the tray icon dims the other bars, leaving only the orange one lit.
 
 ## 6. Measurements
 
@@ -138,3 +138,98 @@ garbage collection, and an app this frugal almost never triggers one, so they pi
 All periodic work now runs on one thread of its own. It was tested first: the same thread on every
 tick, a delayed check that runs once however often it is armed, jobs posted between ticks, and a
 failed poll that does not stop the polling.
+
+## "20 minutes left", for days (25 Dec)
+
+The owner noticed the headset had said 20 minutes left since the day before, after hours of use. It
+reports its battery in steps of 10 and flips between two neighbouring steps for hours. The estimate
+counted every flip down as 10% used within minutes and ignored the flips up. It now learns only from
+levels not seen before in that discharge, adds up time in use across sessions (the app notes when a
+device goes off), skips drops that happened while the device was off, and counts down between steps.
+Replayed on the owner's own history, the same moment went from 20 minutes to about 8 hours.
+
+## Getting ready to be downloaded (26 Dec)
+
+Another Windows shell project went viral that week, and Microsoft Defender blocked its download as a
+trojan, apparently by mistake. GearBattery is unsigned too, so the release was prepared for doubt:
+the exe now carries its name, version and icon; GitHub builds it from the tagged code, publishes the
+SHA-256 and a signed build record, and stops at a draft for a human check. The README lists what
+is untested and gives the cost of a real day: 5.4 seconds of processor time in 7.8 hours.
+
+## A popup that moves (26 Dec)
+
+The popup rose for 120 ms and then everything jumped: levels, height, closing. It now runs on springs
+that keep their place and speed, so a click halfway turns it around. Frames follow the screen
+instead of a 64-a-second timer: 66 to 75 in the entrance on a 319 Hz display, and none at rest.
+
+Testing changed three things. The first run showed no movement at all: this Windows had animations
+switched off, as many gaming PCs do, so there is now a setting that starts as Windows has it. Redrawing
+everything while only sliding cost 213 ms of processor time per opening; drawing only what changes
+brought it to 50 to 90. And Control.Invoke left an event handle behind for every frame, hundreds after
+twenty openings; a plain window message leaves four.
+
+## One symbol, not four (26 Dec)
+
+The owner noticed that the tray icon and the logo were not the same shape, and that the icon looked
+worse than its neighbours. Both were true. The code had four hand-tuned versions of the ring. A capture
+of the real taskbar showed Windows drew ours pixel for pixel, so the drawing was at fault: it used
+14 of the 16 pixels and cut them into four thin pieces.
+
+The new symbol has three bars, and every measure comes from the golden series, the spaces included.
+The tray, the popup, the exe and the site share it. It fills its square, and small sizes are drawn
+eight times larger and averaged, because the smoothing of GDI+ was heavier on one side.
+
+Time left lost its days the same day. "2 d" reads as a date, but the estimate counts hours of use.
+
+## Hundreds of mice, a handful of questions (26 Dec)
+
+The owner wanted to match BatteryHub, a larger open-source app, device for device. Its source showed that
+most esports brands build on the same few chips, so a table of 447 USB IDs and about 20 short protocols covers
+them. The facts came from there; the code is ours. BatteryHub lists 45 of those IDs as tested on hardware.
+We have tested none, so the app shows a model from this table only after it has answered.
+
+Three choices differ from theirs. This table asks exact USB IDs only, never a whole vendor, because one Pulsar
+dongle hangs when asked in the wrong protocol. A device that stays silent is left alone after three tries.
+And in this table a protocol either sends one fixed question, or has each request checked
+against a list of allowed ones right before it is written.
+The exe grew from 238 KB to 273 KB.
+
+A second pass the same day doubled the table to almost 900 USB IDs: ASUS ROG, more SteelSeries, HyperX and
+Corsair, Keychron, JBL, Jabra, keyboards and the first controllers. Three rules came with it. Keyboards are asked
+once in ten minutes, because one that is asked all the time cannot sleep. An answer that could be our own question
+sent back is never read as 0%. And devices whose protocol sends the PC's clock, or goes on repeating the last
+level after they are switched off, stayed out. None of it has met real hardware yet, so all of it is beta.
+The exe is now under 350 KB.
+
+## A number that was too old to show (26 Dec)
+
+The owner's headset sat at 20% for two hours on its cable. Unplugged, it said 80% within a minute. On the cable
+it repeats the level from before the charge, and the history showed no charge where the number had ever moved.
+The popup now shows a dash and "charging" for that headset, and no alert is raised until a new level arrives.
+
+## Battery history (26 Dec)
+
+The app had been writing levels down since the first week to estimate time left. A click on a device now shows them:
+24 hours, 7 days or 30 days, inside the same popup, with no new window and no timer.
+
+The first version was a line chart, correct but foreign to the app: "sloppy", in the owner's words. The second uses what
+the app already had, the rounded level bar. Each hour, quarter of a day or day is one small level bar: white in use, cyan
+when it charged, orange when low, grey while the device was off. The scale went away, because the track is the 100%.
+The headset that repeats an old level on its cable gets a cyan track with no level.
+
+## AirPods, listening as little as possible (26 Dec)
+
+AirPods broadcast their battery in steps of 10%, without saying whose they are. The option is off by default. When on,
+the app listens for about 3 seconds a minute, only while a pair that Windows knows is connected, and it uses Windows'
+own number when there is one. The 1% route needs a third-party kernel driver, so it was left out: it does not fit a
+gaming PC with anti-cheat. Not yet tested on a real pair.
+
+## One icon, one scale of spaces (26 Dec)
+
+The taskbar showed a soft logo because the settings window lent it the 16 px tray icon and Windows stretched it to 24.
+Every size now has its own drawing, on a dark rounded box. The owner liked the box and asked for it in the tray too. At
+16 px the box already fills all that Windows gives, so the symbol shrank to leave 2 px of air. The box also ended the
+separate drawings for light taskbars.
+
+The margins had grown one by one: 10, 12, 16, 20 and 32. They now come from one golden scale, 8, 13, 21 and 34, and line
+up by what the eye sees: the ink of the letters and icons, not their invisible boxes.

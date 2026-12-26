@@ -3,7 +3,7 @@ using System;
 
 namespace GearBattery
 {
-    enum DeviceKind { Mouse, Headset, Keyboard }
+    enum DeviceKind { Mouse, Headset, Keyboard, Controller }
 
     enum DevState { NoReceiver, Off, Sleep, Ok }
 
@@ -18,6 +18,12 @@ namespace GearBattery
         public bool Charging, Full;
         public bool Unsupported;   // plugged in, but its battery cannot be read yet: shown without a level
         public DateTime LastQuery, LastReply;
+        // The MCHOSE on its cable keeps sending the level it had before it was plugged in (seen on the owner's: 20% for two
+        // hours, then 80% as soon as the cable came out). That level is not shown, nor used for alerts, until a new one comes.
+        public bool FrozenOnCable, LevelUnknown;
+        internal Func<DateTime> Now = () => DateTime.UtcNow;
+        const int ThawSeconds = 120;   // a very short charge: the level can really be the same
+        int frozen; DateTime unplugged;
         int pending = -1, pendingCount;
 
         // Smooths the reading: the battery flickers between neighbouring steps (e.g. 30 ↔ 40).
@@ -27,6 +33,16 @@ namespace GearBattery
             bool wasOk = State == DevState.Ok;
             bool chargeChanged = charging != Charging || full != Full;
             Charging = charging; Full = full;
+            if (FrozenOnCable && charging) { LevelUnknown = true; frozen = raw; unplugged = DateTime.MinValue; }
+            else if (LevelUnknown)
+            {
+                if (unplugged == DateTime.MinValue) unplugged = Now();
+                if (full || raw > frozen || Now() >= unplugged.AddSeconds(ThawSeconds))
+                {
+                    LevelUnknown = false; Level = raw; pending = -1; pendingCount = 0;
+                    return;
+                }
+            }
             if (!wasOk || charging || full || chargeChanged || raw == Level)
             {
                 Level = raw; pending = -1; pendingCount = 0;

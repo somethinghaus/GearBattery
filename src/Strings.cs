@@ -17,11 +17,15 @@ namespace GearBattery
         public static string Unsupported = "not supported yet · click to report";
         public static string FullIn = "full in {0}";        // {0}: time, e.g. "~1 h 10"
         public static string Left = "{0} left";              // {0}: time, e.g. "~14 h"
+        public static string History = "History";     // battery history of a device (popup title)
+        public static string Back = "Back";
+        public static string Hours24 = "24 h";
+        public static string Days7 = "7 days";
+        public static string Days30 = "30 days";
+        public static string NoHistory = "No history yet";
         public static string Minutes = "~{0} min";
         public static string Hours = "~{0} h";
         public static string HoursMinutes = "~{0} h {1}";    // {1}: minutes with 2 digits
-        public static string Days = "~{0} d";
-        public static string DaysHours = "~{0} d {1} h";
 
         // menu
         public static string Open = "Open GearBattery";
@@ -46,6 +50,7 @@ namespace GearBattery
         public static string ThemeLight = "Light";
         public static string ShowTimes = "Show time estimates";
         public static string ShowTimesSub = "Time left on battery and time until full";
+        public static string Animations = "Popup animations";
         public static string Shortcut = "Keyboard shortcut";
         public static string ShortcutSub = "Opens GearBattery from anywhere. Click, then press the keys; Backspace turns it off";
         public static string HotkeyOff = "Off";
@@ -70,6 +75,8 @@ namespace GearBattery
         public static string NotifyFullSub = "So you can unplug the cable";
         public static string DevicesTitle = "Devices";
         public static string ConnectedAt = "Connected · {0}%";
+        public static string AirPods = "Show AirPods and Beats";
+        public static string AirPodsSub = "Listens for their Bluetooth signal, only while they are connected. Steps of 10%; the same model nearby could be mistaken for yours";
         public static string NotConnected = "Not connected";
         public static string DeviceName = "Name";
         public static string DeviceNameSub = "Leave empty to use the model name";

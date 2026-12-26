@@ -13,11 +13,12 @@ namespace GearBattery
     {
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
 
+        internal static string From;   // README images: a folder of freely licensed demo pictures
         internal static bool Off;   // README images: built-in icons only, never the photos of whoever runs it
 
         public static string Folder
         {
-            get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GearBattery\\devices"); }
+            get { return From ?? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GearBattery\\devices"); }
         }
 
         // image already scaled to px×px (high quality), or null if the user has not added one

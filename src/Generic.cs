@@ -42,6 +42,7 @@ namespace GearBattery
     {
         static readonly string[] WirelessWords = { "wireless", "receiver", "dongle", "lightspeed", "hyperspeed", "slipstream", "unifying", "2.4g", "2.4 g", "2.4ghz" };
         static readonly string[] HeadsetWords = { "headset", "headphone", "earbud", "buds", "airpods", "arctis", "cloud", "void", "virtuoso", "barracuda", "kraken", "blackshark", "wh-", "wf-", "jabra", "bose", "beats", "astro", "a50", "nova pro", "hs80", "hs70", "g733", "g535", "pro x 2" };
+        static readonly string[] ControllerWords = { "controller", "gamepad", "8bitdo", "gamesir", "dualsense", "dualshock" };
         static readonly string[] KeyboardWords = { "keyboard", "keys", "k380", "k70", "k100", "apex", "alloy", "huntsman", "blackwidow" };
         static readonly string[] MouseWords = { "mouse", "mx master", "mx anywhere", "mx ergo", "trackball", "aerox", "rival", "prime", "pulsefire", "viper", "deathadder", "basilisk", "superlight", "kone", "sabre", "dark core", "harpoon" };
 
@@ -79,13 +80,16 @@ namespace GearBattery
         {
             var byName = KindOfName(d.Product);
             if (byName != null) return byName.Value;
-            bool mouse = false, keyboard = false;
+            if (Has(d.Product, ControllerWords)) return DeviceKind.Controller;
+            bool mouse = false, keyboard = false, pad = false;
             foreach (var c in d.Cols)
             {
                 if (c.Page == 0x0B) return DeviceKind.Headset;   // telephony: headset buttons
                 if (c.Page == 1 && c.Usage == 2) mouse = true;
                 if (c.Page == 1 && c.Usage == 6) keyboard = true;
+                if (c.Page == 1 && (c.Usage == 4 || c.Usage == 5)) pad = true;   // some mice and keyboards have one too
             }
+            if (pad && !mouse && !keyboard) return DeviceKind.Controller;
             return mouse || !keyboard ? DeviceKind.Mouse : DeviceKind.Keyboard;
         }
 
@@ -145,11 +149,10 @@ namespace GearBattery
             foreach (var c in d.Cols)
                 sb.AppendLine(string.Format("- interface {0}, usage page {1:X4}, usage {2:X4}, input {3}, output {4}, feature {5}",
                     c.Mi < 0 ? "-" : c.Mi.ToString(), c.Page, c.Usage, c.InLen, c.OutLen, c.FeatLen));
-            sb.AppendLine("GearBattery " + Version);
+            sb.AppendLine("GearBattery " + App.Version);
             return sb.ToString();
         }
 
-        public const string Version = "1.0";
         public const string Repo = "https://github.com/REPLACE-OWNER/GearBattery";   // set before the first release
 
         public static string ReportUrl(HidDev d)
