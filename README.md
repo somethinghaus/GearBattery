@@ -37,9 +37,9 @@ Each peripheral brand wants its own app running in the background just to tell y
 - **15 languages.** It follows your Windows language. You can also pick one in Settings.
 - **Light and dark.** It follows the Windows theme, or you can force one.
 
-<img src="docs/assets/your-gear.png" alt="A pink PRO X SUPERLIGHT 2 and a black DeathAdder V2 Pro beside the popup, which shows the same two pictures in their rows" width="100%">
+<img src="docs/assets/your-gear.png" alt="A pink PRO X SUPERLIGHT 2 and a green DeathAdder V4 Pro beside the popup, which shows the same two pictures in their rows" width="100%">
 
-<sub>Mouse photos by [Solomon203](https://commons.wikimedia.org/wiki/File:Logitech_Pro_X_Superlight_2_sample_20231216.jpg) and [FingerWiki](https://commons.wikimedia.org/wiki/File:Razer_DeathAdder_V2_Pro_Wireless_on_a_mousepad.jpg), background removed, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The images on this page that contain them are under the same licence. The app itself ships with icons only.</sub>
+<sub>Example data. Superlight photo by [Solomon203](https://commons.wikimedia.org/wiki/File:Logitech_Pro_X_Superlight_2_sample_20231216.jpg), background removed, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). DeathAdder photo © Razer, shown for demonstration only. Not affiliated with the brands shown. The app itself ships with icons only.</sub>
 
 <img src="docs/assets/history.png" alt="History view: 7 days of a PRO X SUPERLIGHT 2 as bars, blue where it charged and orange where it ran low" width="334">
 

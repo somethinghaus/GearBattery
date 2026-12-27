@@ -52,7 +52,7 @@ if (list) {
     { model: 'PRO X SUPERLIGHT 2', glyph: 'mouse', photo: 'sl2', status: 'Connected · 62%', alert: 'Same as general (15%)' },
     { model: 'Arctis Nova 5', glyph: 'headset', status: 'Connected · 41%', alert: 'Same as general (15%)' },
     { model: 'PRO X TKL LIGHTSPEED', glyph: 'keyboard', status: 'Connected · 3%', alert: 'Below 20%' },
-    { model: 'DeathAdder V2 Pro', glyph: 'mouse', photo: 'dav2', status: 'Connected · 100%', alert: 'Same as general (15%)' },
+    { model: 'DeathAdder V4 Pro', glyph: 'mouse', photo: 'dav4', status: 'Connected · 100%', alert: 'Same as general (15%)' },
   ];
   const q = s => document.querySelector(s);
   const model = q('[data-gb-model]'), status = q('[data-gb-status]'), glyph = q('[data-gb-glyph] use'), alertEl = q('[data-gb-alert]');

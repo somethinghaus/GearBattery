@@ -9,13 +9,13 @@ Icons used: mouse, headset_mic, keyboard, bolt (Rounded, filled, 24 px).
 
 The demonstration images docs/assets/banner.png, docs/assets/popup-photos.png,
 docs/assets/your-gear.png, site/share.jpg and site/img/gear/*.png contain two
-photographs from Wikimedia Commons, with the background removed. These images
-are licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/),
-not under the MIT License. They are not part of the app.
-- Logitech PRO X SUPERLIGHT 2, by Solomon203:
+product photographs. They are not part of the app and are not under the MIT
+License.
+- Logitech PRO X SUPERLIGHT 2, by Solomon203, background removed, licensed
+  under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/):
   https://commons.wikimedia.org/wiki/File:Logitech_Pro_X_Superlight_2_sample_20231216.jpg
-- Razer DeathAdder V2 Pro, by FingerWiki:
-  https://commons.wikimedia.org/wiki/File:Razer_DeathAdder_V2_Pro_Wireless_on_a_mousepad.jpg
+- Razer DeathAdder V4 Pro, background removed: copyright Razer Inc., shown for
+  demonstration only. No licence to reuse it is given here.
 
 Device support was written from protocol facts documented by open-source
 projects. None of their code is included. Among them: HeadsetControl, rivalcfg, OpenRazer, havioo/scythe, matej-basic/blackshark-battery,

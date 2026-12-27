@@ -415,7 +415,7 @@ namespace GearBattery
             Func<Device, string> est = delegate (Device d)
             {
                 if (d.Key == "learn") return null;
-                return d.Charging ? string.Format(Strings.FullIn, History.Fmt(1.17)) : string.Format(Strings.Left, History.Fmt(d.Level < 15 ? 0.66 : 14));
+                return d.Charging ? string.Format(Strings.FullIn, History.Fmt(1.17)) : string.Format(Strings.Left, History.Fmt(d.Level < 15 ? 0.66 : d.Level * 0.23));
             };
             // the wireless gear most used by CS2 and VALORANT pros (prosettings.net, December 2026)
             var scen = new Dictionary<string, List<Device>>
@@ -424,12 +424,12 @@ namespace GearBattery
                 { "2_low", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 9, false, false), D("h2", "Arctis Nova 5", DeviceKind.Headset, 41, false, false) } },
                 { "3_lowcharging", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 9, true, false), D("h3", "Arctis Nova Pro Wireless", DeviceKind.Headset, 12, false, false) } },
                 { "4_full", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 100, true, true), D("learn", "PRO X 2 LIGHTSPEED", DeviceKind.Headset, 77, false, false) } },
-                { "5_one", new List<Device> { D("m3", "DeathAdder V2 Pro", DeviceKind.Mouse, 54, false, false) } },
+                { "5_one", new List<Device> { D("m3", "DeathAdder V4 Pro", DeviceKind.Mouse, 54, false, false) } },
                 { "6_many", new List<Device> { D("m1", "PRO X2 SUPERSTRIKE", DeviceKind.Mouse, 62, false, false), D("h2", "Arctis Nova 5", DeviceKind.Headset, 41, true, false),
-                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("m3", "DeathAdder V2 Pro", DeviceKind.Mouse, 100, false, false) } },
+                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("m3", "DeathAdder V4 Pro", DeviceKind.Mouse, 100, false, false) } },
                 // with pictures: the files come from the folder given to --readme, otherwise the built-in icons
                 { "9_photos", new List<Device> { D("p-sl2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), D("h2", "Arctis Nova 5", DeviceKind.Headset, 41, true, false),
-                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("p-dav2", "DeathAdder V2 Pro", DeviceKind.Mouse, 100, false, false) } },
+                                               D("k1", "PRO X TKL LIGHTSPEED", DeviceKind.Keyboard, 3, false, false), D("p-dav4", "DeathAdder V4 Pro", DeviceKind.Mouse, 100, false, false) } },
                 { "7_empty", new List<Device>() },
                 { "9_nolevel", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), new Device { Key = "h9", Model = "MCHOSE V9 PRO", Kind = DeviceKind.Headset, State = DevState.Ok, Level = 20, Charging = true, LevelUnknown = true } } },
                 { "8_unsupported", new List<Device> { D("m2", "PRO X SUPERLIGHT 2", DeviceKind.Mouse, 62, false, false), new Device { Key = "gen-x", Model = "Kone XP Air Dongle", Kind = DeviceKind.Mouse, State = DevState.Ok, Unsupported = true } } },
