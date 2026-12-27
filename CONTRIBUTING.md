@@ -28,7 +28,7 @@ The rules that hold the app together:
 2. **No network.** The only thing that leaves the PC is what a person sends in an issue.
 3. **Almost nothing runs at rest.** After touching a timer, look at the CPU time and handle count of an idle copy over several minutes.
 4. **A bug gets a test that failed before the fix.**
-5. **No brand photos** in the repository. They belong to the brands.
+5. **No brand photos** in the app or the code. They belong to the brands. The trailer lives on its own `media` branch.
 6. **No new dependencies.** One small exe is the point.
 
 A new brand goes in [`src/Brands.cs`](src/Brands.cs) when it is one request and one answer. Write your own code from documented facts, and check the licence of anything you read.

@@ -14,8 +14,15 @@
 
 Each peripheral brand wants its own app running in the background just to tell you the battery level. GearBattery replaces that with one small icon next to the clock. Click it to see every connected device, how much charge is left and how long it will last. It stays quiet until something is about to run out.
 
-> [!NOTE]
-> **Version 1.0.** Three devices are tested on real hardware; the other brands are in beta and need people who own them. See [supported devices](#supported-devices).
+<div align="center">
+
+<a href="https://github.com/somethinghaus/GearBattery/blob/media/trailer.mp4"><img src="https://raw.githubusercontent.com/somethinghaus/GearBattery/media/preview.gif" alt="Trailer preview: one click on the tray icon opens a popup with the battery of a mouse, a headset and a keyboard" width="640"></a>
+
+**[Watch the trailer](https://github.com/somethinghaus/GearBattery/blob/media/trailer.mp4)** (33 seconds, with sound)
+
+<sub>Example data. Not affiliated with the brands shown. [Credits](https://github.com/somethinghaus/GearBattery/blob/media/README.md)</sub>
+
+</div>
 
 ## Features
 
