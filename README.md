@@ -82,7 +82,7 @@ There is no installer and no account. Settings are stored in your user registry 
 > The exe is new and not code-signed, so SmartScreen or your antivirus may warn about it. Before you allow it, you can check that it is the file built from this code:
 >
 > - `Get-FileHash .\GearBattery.exe` must match the SHA-256 in the release notes.
-> - `gh attestation verify GearBattery.exe --repo <owner>/GearBattery` confirms that GitHub built it from this repository.
+> - `gh attestation verify GearBattery.exe --repo somethinghaus/GearBattery` confirms that GitHub built it from this repository.
 >
 > If either does not match, don't run it. You can also [build it yourself](#build-from-source).
 
@@ -133,7 +133,8 @@ It only opens the vendor's battery channel of your devices (not their input chan
 You only need Windows. The C# compiler for .NET Framework 4 ships with it.
 
 ```powershell
-git clone <this repository>
+git clone https://github.com/somethinghaus/GearBattery.git
+cd GearBattery
 .\build.cmd          # builds GearBattery.exe
 .\tests\run.cmd      # runs the unit tests
 .\build.cmd dev      # adds the developer tools (--uitest, --langcheck, --readme)

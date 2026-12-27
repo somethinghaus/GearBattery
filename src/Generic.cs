@@ -153,7 +153,7 @@ namespace GearBattery
             return sb.ToString();
         }
 
-        public const string Repo = "https://github.com/REPLACE-OWNER/GearBattery";   // set before the first release
+        public const string Repo = "https://github.com/somethinghaus/GearBattery";
 
         public static string ReportUrl(HidDev d)
         {
