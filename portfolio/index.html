@@ -383,8 +383,8 @@
       </div>
       <div class="facts">
         <div><span class="v">&lt; 400 KB</span><span class="k">The whole app, a single exe</span></div>
-        <div><span class="v">0</span><span class="k">Polling loops. It waits for Windows to report device changes and for devices to report their battery.</span></div>
-        <div><span class="v">3</span><span class="k">Brand readers so far (Logitech, AULA, MCHOSE), each chosen by USB vendor and product ID</span></div>
+        <div><span class="v">30 s</span><span class="k">Between battery checks. Windows itself says when a device is plugged in or removed.</span></div>
+        <div><span class="v">30+</span><span class="k">Brands covered, most of them in beta, each recognised by its USB vendor and product ID</span></div>
       </div>
 
       <h3 class="sub-head">Measured, missed, fixed</h3>
@@ -418,12 +418,12 @@
             </tr>
           </tbody>
         </table>
-        <p class="caption">CPU is in Task Manager terms, a share of all cores. The public figure is "about 0.01–0.05% CPU and 3–5 MB". Private bytes stay at 19–24 MB, mostly memory the .NET runtime commits without keeping in RAM.</p>
+        <p class="caption">CPU is in Task Manager terms, a share of all cores. These runs lasted 5 minutes. One copy left running through a normal day used 5.4 seconds of processor time in 7.8 hours, 0.02% of one core, with about 1–4 MB in use. Private bytes stay at 19–24 MB, mostly memory the .NET runtime commits without keeping in RAM.</p>
       </div>
 
       <h3 class="sub-head">Safe next to an anti-cheat</h3>
       <div class="prose">
-        <p>The posture was confirmed by an independent security review before release. It is a description of what the code does, not a guarantee from any anti-cheat vendor; the code is open for anyone to check.</p>
+        <p>A separate AI reviewer checked the code against this list before release. The list is a description of what the code does, not a guarantee from any anti-cheat vendor; the code is open for anyone to check.</p>
       </div>
       <div class="twocol">
         <div>
@@ -474,7 +474,7 @@
         <p class="lede">15 languages, each a plain text file inside the exe, so anyone can contribute a translation on GitHub.</p>
         <p class="codes">en-US en-GB pt-PT pt-BR es fr de it pl ru tr ja ko zh-Hans zh-Hant</p>
         <p>The app follows the Windows language unless one is picked in Settings. Tests check that every language has every text with the same placeholders. An automated run opens Settings and the popup in every language and fails if any text is cut, sits under a button, or a button is too narrow.</p>
-        <p>That run caught Japanese, Korean and Chinese falling back to a taller font that touched the level bar. Each now uses its own Windows UI font, with the brand and the percentages kept in Segoe. The translations were machine-assisted and still need native speakers before launch.</p>
+        <p>That run caught Japanese, Korean and Chinese falling back to a taller font that touched the level bar. Each now uses its own Windows UI font, with the brand and the percentages kept in Segoe. The translations were machine-assisted and still need a native speaker’s eye.</p>
       </div>
       <figure class="langs" tabindex="0" role="region" aria-label="All 15 languages, scrollable">
         <img src="media/all-languages.png" width="1730" height="781" loading="lazy" alt="The popup rendered in all 15 languages side by side: de, en-GB, en-US, es, fr, it, ja, ko, pl, pt-BR, pt-PT, ru, tr, zh-Hans and zh-Hant.">
@@ -502,11 +502,11 @@
         <p class="lede">Written design first, then a plan, then test-first code, one commit per task.</p>
       </div>
       <ol class="steps">
-        <li>Brainstorm</li><li>Written design</li><li>Plan, 7 tasks</li><li>Test-first, one commit each</li><li>Two independent reviews</li>
+        <li>Brainstorm</li><li>Written design</li><li>Plan, 7 tasks</li><li>Test-first, one commit each</li><li>Two AI reviews</li>
       </ol>
       <div class="prose" style="margin-top: var(--s4)">
-        <p><b>More than 140 unit tests</b> run from a second exe built from the same sources, with no test framework: HID++ framing, the risk rule, popup rows, icon rendering, language files. A separate interaction run drives the real windows: open from the icon, a second click closes, Esc closes, clicking elsewhere closes, unplugging a device with the popup open shrinks it and keeps it on the taskbar, risk and charging icon states, the tooltip and the menu. The shortcut was tested with a real keypress.</p>
-        <p>Before release, two fresh reviewers read the whole branch, one for code and one for security and anti-cheat. Verdict: safe with anti-cheats. They found six real problems, and each was fixed test-first.</p>
+        <p><b>More than 160 unit tests</b> run from a second exe built from the same sources, with no test framework: HID++ framing, the risk rule, popup rows, icon rendering, language files. A separate interaction run drives the real windows: open from the icon, a second click closes, Esc closes, clicking elsewhere closes, unplugging a device with the popup open shrinks it and keeps it on the taskbar, risk and charging icon states, the tooltip and the menu. The shortcut was tested with a real keypress.</p>
+        <p>Before release, two fresh AI reviewers read the whole branch, one for code and one for security and anti-cheat. They found nothing that touches a game, and six real problems elsewhere. Each was fixed test-first.</p>
       </div>
       <ol class="findings">
         <li><span><b>The fully-charged notice never fired</b>with real devices.</span></li>

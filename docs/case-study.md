@@ -87,7 +87,7 @@ To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the
 
 ## 7. Process
 
-- Brainstorm → written design → implementation plan with 7 tasks → test-first implementation, one commit per task → independent final code review.
+- Brainstorm → written design → implementation plan with 7 tasks → test-first implementation, one commit per task → final code review by a separate AI agent.
 - Tools: superpowers (brainstorming, planning, TDD), impeccable and taste skills for design critique, a Figma-like canvas for the identity boards.
 
 ## Settings, reminders and the menu (19 Dec)
@@ -119,10 +119,10 @@ To do before the README claims a comparison: measure G HUB and MCHOSE HUB on the
   sits under a button or a button is too narrow. It also caught that Japanese, Korean and Chinese
   fell back to a taller font that touched the level bar: each now uses its own Windows UI font, with
   the brand and the percentages kept in Segoe. Translations were written by the developer's AI
-  assistant and still need native speakers before launch.
-- **Release review.** Two fresh reviewers read the whole branch: one for code, one for security and
-  anti-cheat. Verdict: anti-cheat safe (no hooks, no handles to other processes, HID access only to
-  vendor collections, no network). They found six real problems, each fixed test-first: the
+  assistant and still need a native speaker’s eye.
+- **Release review.** Two fresh AI reviewers read the whole branch: one for code, one for security and
+  anti-cheat. They found nothing that touches a game (no hooks, no handles to other processes, HID access only to
+  vendor collections, no network). They also found six real problems, each fixed test-first: the
   fully-charged notice never fired with real devices, the Settings window leaked handles on each
   rebuild, a 12 MP photo import used ~200 MB, an unknown Logitech cable device could hide the mouse
   for good, one corrupt history line dropped the rest, and a device-declared report length could
