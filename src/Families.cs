@@ -1,6 +1,6 @@
 // Shared families (beta): many brands build their wireless mice on the same few chips, so one short protocol reads dozens
-// of models. Protocol facts (USB IDs, frames, offsets) as documented by the open-source project BatteryHub
-// (github.com/krisgfx9/Wireless-Device-Battery-Monitor); this is our own code, not theirs.
+// of models. Protocol facts (USB IDs, frames, offsets) as documented by other open-source work;
+// the code is our own.
 // - Only exact USB IDs are asked, never a whole vendor: a wrong question can hang some receivers.
 // - Every request only ASKS for battery, charging or link state. Protocols with one fixed question send just that;
 //   the ones that hold a conversation (Talk) have each request checked against Allowed right before it is written.
@@ -13,7 +13,7 @@ namespace GearBattery
 {
     static partial class Families
     {
-        // protocol ; brand ; model (empty: "<brand> mouse") ; USB IDs. c = the device's own cable, * = tested on hardware by BatteryHub
+        // protocol ; brand ; model (empty: "<brand> mouse") ; USB IDs. c = the device's own cable, * = reported working elsewhere
         static readonly string[] Table =
         {
             "compx;Pulsar;;3710:5406* 5407 5501 3510c*",

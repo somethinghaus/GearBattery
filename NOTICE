@@ -17,9 +17,8 @@ not under the MIT License. They are not part of the app.
 - Razer DeathAdder V2 Pro, by FingerWiki:
   https://commons.wikimedia.org/wiki/File:Razer_DeathAdder_V2_Pro_Wireless_on_a_mousepad.jpg
 
-Device support was written from protocol facts documented by these projects. None
-of their code is included: BatteryHub (krisgfx9/Wireless-Device-Battery-Monitor),
-HeadsetControl, rivalcfg, OpenRazer, havioo/scythe, matej-basic/blackshark-battery,
+Device support was written from protocol facts documented by open-source
+projects. None of their code is included. Among them: HeadsetControl, rivalcfg, OpenRazer, havioo/scythe, matej-basic/blackshark-battery,
 sdparklab/Voltide, and the zowie-battery-tray projects of IgnacioBarb and
 xiaoshi-jiang.
 

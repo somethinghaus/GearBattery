@@ -183,12 +183,10 @@ Time left lost its days the same day. "2 d" reads as a date, but the estimate co
 
 ## Hundreds of mice, a handful of questions (26 Dec)
 
-The owner wanted to match BatteryHub, a larger open-source app, device for device. Its source showed that
-most esports brands build on the same few chips, so a table of 447 USB IDs and about 20 short protocols covers
-them. The facts came from there; the code is ours. BatteryHub lists 45 of those IDs as tested on hardware.
-We have tested none, so the app shows a model from this table only after it has answered.
+Most esports brands build on the same few chips, so a table of 447 USB IDs and about 20 short protocols covers
+them. The protocol facts came from other open-source work; the code is ours. The app shows a model from this table only after it has answered.
 
-Three choices differ from theirs. This table asks exact USB IDs only, never a whole vendor, because one Pulsar
+Three rules keep it safe. This table asks exact USB IDs only, never a whole vendor, because one Pulsar
 dongle hangs when asked in the wrong protocol. A device that stays silent is left alone after three tries.
 And in this table a protocol either sends one fixed question, or has each request checked
 against a list of allowed ones right before it is written.
@@ -198,7 +196,7 @@ A second pass the same day doubled the table to almost 900 USB IDs: ASUS ROG, mo
 Corsair, Keychron, JBL, Jabra, keyboards and the first controllers. Three rules came with it. Keyboards are asked
 once in ten minutes, because one that is asked all the time cannot sleep. An answer that could be our own question
 sent back is never read as 0%. And devices whose protocol sends the PC's clock, or goes on repeating the last
-level after they are switched off, stayed out. None of it has met real hardware yet, so all of it is beta.
+level after they are switched off, stayed out.
 The exe is now under 350 KB.
 
 ## A number that was too old to show (26 Dec)

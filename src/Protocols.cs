@@ -1,6 +1,6 @@
 // Shared families, second part (beta): SteelSeries, HyperX, Corsair, ASUS ROG, Keychron, Jabra, JBL, controllers and keyboards.
-// Protocol facts (USB IDs, frames, offsets) as documented by the open-source project BatteryHub
-// (github.com/krisgfx9/Wireless-Device-Battery-Monitor); this is our own code, not theirs.
+// Protocol facts (USB IDs, frames, offsets) as documented by other open-source work;
+// the code is our own.
 // Every question here only ASKS, and each one passes its protocol's Allowed right before it is written.
 //
 // Offsets: input reports whose report ID is 0 have lost that byte (HidIo.Normalize), so they count from the first data

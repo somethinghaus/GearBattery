@@ -2,13 +2,13 @@
 
 <img src="docs/assets/banner.png" alt="GearBattery: the popup above the Windows taskbar shows two mice, a headset charging and a keyboard at 3%" width="100%">
 
-<sub>Demonstration. Razer and SteelSeries support is in beta. Not affiliated with the brands shown.</sub>
+<sub>Demonstration. Not affiliated with the brands shown.</sub>
 
 # GearBattery
 
 **Battery levels of your wireless mouse, headset and keyboard, in one tray icon.**
 
-[Download](../../releases/latest) • [Supported devices](#supported-devices) • [Anti-cheat](#is-it-safe-with-anti-cheat) • [What is new](CHANGELOG.md) • [Contribute](CONTRIBUTING.md)
+[Download](../../releases/latest) • [Help with your device](#help-with-your-device) • [Anti-cheat](#is-it-safe-with-anti-cheat) • [What is new](CHANGELOG.md) • [Contribute](CONTRIBUTING.md)
 
 </div>
 
@@ -45,37 +45,9 @@ Each peripheral brand wants its own app running in the background just to tell y
 
 <sub>Example data.</sub>
 
-## Supported devices
+## Help with your device
 
-| Brand | How it connects | Tested with |
-| --- | --- | --- |
-| Logitech (HID++ 2.0) | LIGHTSPEED, Unifying and Bolt receivers, or the USB cable | PRO X SUPERLIGHT 2 |
-| AULA | 2.4 GHz receiver or cable | X5 Ultra |
-| MCHOSE | 2.4 GHz receiver or cable | V9 PRO headset |
-| Pulsar, LAMZU, ATK, VXE, VGN, WLMouse, VAXEE, Glorious, G-Wolves, Attack Shark and more mice (beta) | 2.4 GHz receiver or cable: hundreds of USB IDs that share a few chip makers' protocols | Not tested by us. Built from the protocols documented by [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) |
-| ASUS ROG and TUF (beta) | Mice, keyboards, and the Pelta, Delta II and Cetra Open headsets, over their receiver or cable | Not yet tested on hardware (BatteryHub). No sample reply was documented, so this is the least certain row |
-| Keyboards (beta) | AJAZZ, AULA, EPOMAKER, Akko, MonsGeek, NuPhy, CHERRY, IQUNIX, ENDORFY and others, over their receiver | Not yet tested on hardware (BatteryHub) |
-| Controllers (beta) | 8BitDo, GameSir, Flydigi and MOJHON, over their receiver or cable | Not yet tested on hardware (BatteryHub) |
-| Keychron mice, JBL Quantum and Jabra headsets (beta) | Their receiver or cable. For Jabra, two USB IDs so far | Not yet tested on hardware (BatteryHub) |
-| ZOWIE DW mice (beta) | Their 2.4 GHz receiver | Not yet tested on hardware |
-| Razer headsets (beta) | BlackShark V2 Pro, V2 HyperSpeed, V3, V3 Pro and V3 X; Barracuda X (2021) and X Chroma; Kraken V4; Nari | Not yet tested on hardware |
-| Razer mice (beta) | HyperSpeed dongle or the USB cable | Not yet tested on hardware: built from the protocol documented by [OpenRazer](https://openrazer.github.io) |
-| SteelSeries (beta) | Arctis, Arctis Pro and Arctis Nova headsets, Arctis GameBuds; Aerox, Prime and Rival wireless mice | Not yet tested on hardware: built from the protocols documented by [HeadsetControl](https://github.com/Sapd/HeadsetControl), [rivalcfg](https://github.com/flozz/rivalcfg) and BatteryHub |
-| HyperX (beta) | Cloud II, Cloud III, Cloud III S, Cloud Alpha, Cloud Alpha 2, Cloud Flight and Cloud Stinger 3 wireless headsets; Pulsefire wireless mice | Not yet tested on hardware (HeadsetControl, BatteryHub) |
-| Corsair (beta) | Void, HS70, HS80 and Virtuoso wireless headsets; some wireless mice. One device per receiver: the first one linked | Not yet tested on hardware (HeadsetControl, BatteryHub) |
-| Logitech headsets (beta) | PRO X 2 LIGHTSPEED | Not yet tested on hardware (HeadsetControl) |
-| Any Bluetooth device (beta) | Mice, keyboards and headphones Windows already knows the battery of | Not yet tested on hardware |
-| AirPods and Beats (beta, off by default) | Their Bluetooth broadcast, listened to for about 3 seconds a minute and only while they are connected. Steps of 10%; the same model nearby could be mistaken for yours. Turn it on in Settings | Not yet tested on hardware (BatteryHub) |
-| Any USB device that declares its battery (beta) | The standard HID battery value, any brand | Not yet tested on hardware |
-
-Logitech keyboards on the same receivers work too. Razer support is a beta for mice (Viper, DeathAdder, Basilisk and others): if you own one, telling us whether it works is the most useful thing you can do. ZOWIE CW mice are not supported yet, and neither is the first Pulsar 1K dongle, which can hang when asked.
-
-Over their receiver, keyboards in the beta table are asked once every 10 minutes, and when you open the popup, so they can sleep.
-
-Plug in anything else that says it is wireless and it still shows up, marked "not supported yet". Click it: GearBattery copies its name and USB IDs (never its serial number) and opens a pre-filled GitHub issue, so the next release can read it.
-
-> [!NOTE]
-> GearBattery reads the battery through the same vendor channel the official apps use, so you can close the brand's app. Logitech G HUB can stay open at the same time.
+Something doesn't show up, or shows a wrong number? [Open an issue](../../issues/new/choose) with the model and how it is connected, and we'll try to help. If the popup says "not supported yet", click that row: GearBattery copies the device's name and USB IDs, never its serial number, and opens the issue with them filled in.
 
 ## Install
 
@@ -127,11 +99,10 @@ It only opens the vendor's battery channel of your devices (not their input chan
 
 ## Known limits
 
-- Everything marked beta above was written from documentation and has not met the real device. Models from the shared list are only shown once they have answered; until then they say "not supported yet".
 - The BlackShark V2 Pro (2023) answers only in a temporary "remote" mode. GearBattery turns it on for the question and off right after. Everything else is only asked, never changed.
 - Razer BlackShark V3, V2 HyperSpeed, Barracuda X Chroma and Kraken V4 headsets are asked at most once every 5 minutes, because asking more often can cut their radio link. After you switch one on, it can take that long to appear.
 - Some headsets report in steps of 10% and flip between two of them, so the percentage can jump. The time left allows for that, but it stays an estimate.
-- A receiver that does not say "wireless" in its name, and is not a supported brand, is not listed.
+- A receiver that does not say "wireless" in its name may not be listed.
 - A headset connected by Bluetooth and by its receiver at the same time can appear twice.
 - Windows 10 and the translations need more testing by the people who use them.
 

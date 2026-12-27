@@ -243,7 +243,7 @@
 @media (max-width: 639px) { #faq { --h: 2; } }
 @media (max-width: 639px) {
   .gb-set__row--v, .gb-set__row--s, .gb-set__row--t, .gb-set__row--k, .gb-set__h--g { display: none; }
-  #supported { --h: 2; } .gb-supgrid { display: flex; flex-direction: column; gap: var(--s-6); }
+  #your-device { --h: 2; } .gb-supgrid { display: flex; flex-direction: column; gap: var(--s-6); }
   .gb-supframe { display: grid; flex: 1 1 0; min-height: 300px; }
   .gb-dgframe { --ratio: 44%; }
   .closing__links .footer__lede { display: none; }
@@ -316,7 +316,7 @@ html[data-ground="graphite"] { --ground-bg: #2a2a2e; --ground-surface: #323237; 
 /* the table is taller than the popup beside it: the panel keeps its own height and stays in view */
 @media (min-width: 1024px) { .gb-supgrid .gb-supframe { align-self: start; height: 460px; min-height: 0; position: sticky; top: 104px; } }
 /* the list of makers grows with every release, so this section follows its content instead of the screen */
-main > #supported.section { height: auto; min-height: 100svh; max-height: none; overflow: visible; } main > #supported > .wrap > .gb-supgrid.fill { flex: 0 0 auto; }
+main > #your-device.section { height: auto; min-height: 100svh; max-height: none; overflow: visible; } main > #your-device > .wrap > .gb-supgrid.fill { flex: 0 0 auto; }
 /* the frame's ratio spacer would take a grid row and push the popup out of view */
 .gb-supframe::before { content: none; }
 @media (max-width: 1023px) { .gb-supgrid.fill > .gb-supframe.frame--fill { flex: 0 0 auto; min-height: 336px; } }
